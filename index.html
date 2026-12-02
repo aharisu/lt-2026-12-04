@@ -3,38 +3,519 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>LT資料 · 公開テスト</title>
+  <title>LT資料 · 成果物の評価を自動化する</title>
   <style>
-    body {
-      min-height: 100vh;
-      margin: 0;
-      display: grid;
-      place-items: center;
-      background: #101827;
-      color: #f1f5f9;
-      font-family: system-ui, sans-serif;
-      line-height: 1.6;
+    :root {
+      font-family: system-ui, "Hiragino Sans", "Yu Gothic", sans-serif;
+      background: #121a31;
     }
-    main {
+
+    body, h1, h2, p, figure, pre, dl, dd {
+      margin: 0;
+    }
+
+    .slide {
+      --ink: #192339;
+      --muted: #4f5d73;
+      --accent: #2748c6;
+      --line: #d6dce6;
       box-sizing: border-box;
-      width: min(100%, 64rem);
-      padding: 2rem;
+      display: grid;
+      min-height: 100vh;
+      min-height: 100svh;
+      padding: clamp(1.25rem, 5.5vmin, 5rem) clamp(1.25rem, 7vw, 8rem);
+      padding-bottom: max(3rem, 5.5vmin);
+      place-items: center;
+      color: var(--ink);
+      background: #fff;
     }
-    h1 {
-      margin: 0;
-      font-size: clamp(2rem, 7vw, 5rem);
+
+    .slide[hidden] {
+      display: none;
+    }
+
+    .dark {
+      --ink: #f7f9ff;
+      --muted: #bfcbe4;
+      --accent: #b3c5ff;
+      --line: #536484;
+      background: #121a31;
+    }
+
+    .content {
+      width: min(100%, 66rem);
+      font-size: clamp(1.25rem, min(3vw, 5.8vh), 3rem);
+      line-height: 1.55;
+      line-break: strict;
+      overflow-wrap: anywhere;
+    }
+
+    .center {
+      text-align: center;
+    }
+
+    .display, .headline {
+      font-size: clamp(2rem, min(5.7vw, 10vh), 5.75rem);
+      font-weight: 780;
       line-height: 1.25;
+      text-wrap: balance;
     }
-    p {
-      color: #cbd5e1;
-      font-size: clamp(1rem, 3vw, 1.5rem);
+
+    .headline {
+      font-size: clamp(1.65rem, min(4.3vw, 8vh), 4.25rem);
+    }
+
+    .accent {
+      color: var(--accent);
+    }
+
+    .caption {
+      color: var(--muted);
+      font-size: 0.68em;
+    }
+
+    .stack > * + * {
+      margin-top: 0.6em;
+    }
+
+    .intro-header {
+      width: fit-content;
+      padding-inline-start: 0.65em;
+      border-inline-start: 0.12em solid var(--accent);
+    }
+
+    .intro-header h1 {
+      margin-block: 0.06em;
+    }
+
+    .intro-motto {
+      margin-top: clamp(1.75rem, 7vh, 5rem);
+      padding-top: 0.65em;
+      border-top: 1px solid var(--line);
+      text-align: center;
+      font-weight: 700;
+    }
+
+    .prompt {
+      display: grid;
+      justify-items: center;
+      gap: 0.28em;
+    }
+
+    .prompt-letter {
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .ratio {
+      display: grid;
+      gap: 0.37em;
+      width: min(100%, 28rem);
+      margin-top: 0.75em;
+      font-size: 0.62em;
+    }
+
+    .ratio-labels {
+      display: flex;
+      justify-content: space-between;
+      gap: 0.5em;
+      font-weight: 700;
+    }
+
+    .ratio-bar {
+      height: 0.4em;
+      background: var(--accent);
+    }
+
+    .ratio-bar::before {
+      display: block;
+      width: var(--human);
+      height: 100%;
+      background: #273757;
+      content: "";
+    }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.65em 1.2em;
+      margin-top: 0.65em;
+    }
+
+    .card {
+      padding-top: 0.5em;
+      border-top: 1px solid var(--line);
+      font-size: 0.82em;
+    }
+
+    .card dt {
+      color: var(--accent);
+      font-weight: 750;
+    }
+
+    .card dd {
+      margin-top: 0.25em;
+    }
+
+    .waterfall {
+      display: grid;
+      gap: 0.3em;
+      margin-block: 0.8em;
+      padding: 0;
+      list-style: none;
+      font-size: 0.58em;
+    }
+
+    .waterfall li {
+      box-sizing: border-box;
+      width: min(73%, 29em);
+      margin-inline-start: calc(var(--step) * 5.4%);
+      padding: 0.3em 0.65em;
+      border-inline-start: 0.15em solid var(--line);
+    }
+
+    .waterfall li:last-child {
+      border-inline-start-color: var(--accent);
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .timeline {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .wordmark {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45em;
+      font-weight: 700;
+    }
+
+    .wordmark img {
+      width: 1.45em;
+      height: 1.45em;
+    }
+
+    .wordmark + h2 {
+      margin-top: 0.35em;
+    }
+
+    .example {
+      padding: 0.35em 0.85em;
+      border-inline-start: 0.15em solid var(--line);
+      color: var(--muted);
+      white-space: pre-wrap;
+      font: 0.7em/1.65 ui-monospace, monospace;
+    }
+
+    .process {
+      display: grid;
+      gap: 0.24em;
+      width: min(100%, 52rem);
+      font-size: clamp(1.1rem, min(2.65vw, 5.4vh), 2.5rem);
+      text-align: center;
+    }
+
+    .node {
+      text-wrap: pretty;
+    }
+
+    .node:last-child {
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .transition {
+      color: var(--muted);
+      font-size: 0.65em;
+      font-weight: 650;
+    }
+
+    .position {
+      position: fixed;
+      inset: auto 1rem 0.75rem auto;
+      color: #4f5d73;
+      font-size: 0.8rem;
+      font-variant-numeric: tabular-nums;
+      pointer-events: none;
+    }
+
+    #presentation:has(.dark:not([hidden])) + .position {
+      color: #bfcbe4;
+    }
+
+    @media (max-width: 38rem) {
+      .cards, .timeline {
+        grid-template-columns: 1fr;
+      }
+
+      .waterfall li {
+        width: 85%;
+        margin-inline-start: calc(var(--step) * 3%);
+      }
     }
   </style>
 </head>
 <body>
-  <main>
-    <h1>LT資料の公開テスト</h1>
-    <p>GitHub Pagesの動作確認用ページです。</p>
+  <main id="presentation">
+    <section class="slide dark">
+      <div class="content">
+        <header class="intro-header">
+          <p class="caption">自己紹介</p>
+          <h1 class="headline">塚本大祐</h1>
+          <p class="caption">株式会社セキュアサイクル · aharisu</p>
+        </header>
+        <p class="intro-motto">将来に不安のないエンジニアです</p>
+      </div>
+    </section>
+
+    <section class="slide dark" hidden>
+      <h2 class="content center display">発表内容</h2>
+    </section>
+
+    <section class="slide dark" hidden>
+      <div class="content center stack">
+        <p>要件定義をもとに、成果物が<br>受け入れ基準を満たしているかを</p>
+        <h2 class="display accent">評価するシステム</h2>
+      </div>
+    </section>
+
+    <section class="slide dark" hidden>
+      <div class="content center stack">
+        <p>要件定義から始まったプロジェクトの成果物が</p>
+        <h2 class="headline">ゴールに達したかを<span class="accent">評価する</span></h2>
+      </div>
+    </section>
+
+    <section class="slide" hidden>
+      <div class="content prompt">
+        <span class="prompt-letter">Q.</span>
+        <h2 class="display center">もの作ってますか？</h2>
+      </div>
+    </section>
+
+    <section class="slide" hidden>
+      <div class="content prompt">
+        <span class="prompt-letter">A.</span>
+        <h2 class="display center">私は作ってます</h2>
+      </div>
+    </section>
+
+    <section class="slide" hidden>
+      <h2 class="content center display">最近の開発スタイル</h2>
+    </section>
+
+    <section class="slide" hidden>
+      <div class="content stack">
+        <h2 class="headline">要件定義</h2>
+        <p><strong>Astra / Carbon / 私</strong>の三者で協議</p>
+        <div class="ratio" style="--human: 80%">
+          <p class="ratio-labels"><span>人間 8割</span><span class="accent">AI 2割</span></p>
+          <div class="ratio-bar" aria-hidden="true"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" hidden>
+      <div class="content stack">
+        <h2 class="headline">基本設計</h2>
+        <p><strong>Sol / Neon / 私</strong>の三者で協議</p>
+        <div class="ratio" style="--human: 20%">
+          <p class="ratio-labels"><span>人間 2割</span><span class="accent">AI 8割</span></p>
+          <div class="ratio-bar" aria-hidden="true"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" hidden>
+      <div class="content">
+        <h2 class="headline">実装の準備</h2>
+        <dl class="cards">
+          <div class="card">
+            <dt>チケット起票</dt>
+            <dd>Sol / Neon が自作のプロジェクト管理システムに Epic / Task を起票</dd>
+          </div>
+          <div class="card">
+            <dt>テスト作成</dt>
+            <dd>実装時の設計契約となるテストを作成</dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+
+    <section class="slide" hidden>
+      <div class="content stack">
+        <h2 class="headline">詳細設計・実装</h2>
+        <dl class="cards">
+          <div class="card">
+            <dt>Hydrogen</dt>
+            <dd>エージェントフローを起動し、監視・管理と進捗追跡を担当</dd>
+          </div>
+          <div class="card">
+            <dt>Terra / Sonnet</dt>
+            <dd>フローの中で詳細設計と実装を担当</dd>
+          </div>
+        </dl>
+        <p class="caption"><strong class="accent">AI 10割</strong></p>
+      </div>
+    </section>
+
+    <section class="slide" hidden>
+      <div class="content stack">
+        <h2 class="headline">レビュー・マージ</h2>
+        <p>レビューやマージなど、実装以外の作業は<br><strong class="accent">すべて Hydrogen が担当</strong></p>
+        <p class="caption"><strong class="accent">AI 10割</strong></p>
+      </div>
+    </section>
+
+    <section class="slide" hidden>
+      <div class="content stack">
+        <h2 class="headline">成果物を使って評価</h2>
+        <p>すべての Epic / Task が完了したら、<br>私が成果物を使って、また次の要件定義へ。</p>
+        <p class="accent"><strong>このサイクルを一生回す。</strong></p>
+      </div>
+    </section>
+
+    <section class="slide" hidden>
+      <figure class="content">
+        <figcaption class="headline">要件定義から評価まで</figcaption>
+        <ol class="waterfall">
+          <li style="--step: 0">要件定義</li>
+          <li style="--step: 1">基本設計</li>
+          <li style="--step: 2">チケット起票・テスト作成</li>
+          <li style="--step: 3">詳細設計・実装</li>
+          <li style="--step: 4">レビュー・マージ</li>
+          <li style="--step: 5">成果物を使って評価</li>
+        </ol>
+        <p class="caption"><strong class="accent">↻ 評価をもとに次の要件定義へ</strong></p>
+      </figure>
+    </section>
+
+    <section class="slide" hidden>
+      <div class="content stack">
+        <dl class="cards timeline">
+          <div class="card"><dt>朝</dt><dd>要件定義</dd></div>
+          <div class="card"><dt>昼</dt><dd>成果物を評価して、次の要件定義</dd></div>
+          <div class="card"><dt>夕方</dt><dd>また成果物を評価して、次の要件定義</dd></div>
+        </dl>
+        <p class="center">……🤔</p>
+      </div>
+    </section>
+
+    <section class="slide" hidden>
+      <h2 class="content center display">私、一生<br><span class="accent">評価と要件定義</span>してます 🤯</h2>
+    </section>
+
+    <section class="slide" hidden>
+      <h2 class="content center headline">少なくとも<span class="accent">評価は自動化</span>したいよね……🤖</h2>
+    </section>
+
+    <section class="slide" hidden>
+      <div class="content center">
+        <div class="wordmark caption">
+          <img src="./assets/typesafe-ai.png" alt="" width="400" height="400">
+          <span>TypeSafe AI</span>
+        </div>
+        <h2 class="display"><span class="accent">Jev</span>を使おう</h2>
+      </div>
+    </section>
+
+    <section class="slide" hidden>
+      <div class="content stack">
+        <h2 class="headline">自然言語の要件定義書</h2>
+        <pre class="example"><code>なんかズバッと使えて、がががーという感じに動いて、スパンと終わる感じで
+ﾖﾛｼｸ😁</code></pre>
+      </div>
+    </section>
+
+    <section class="slide" hidden>
+      <div class="content process">
+        <p class="node">自然言語の要件定義書</p>
+        <p class="transition">↓ LLMが生成（ソースコードを生成するのと同じ要領）</p>
+        <p class="node">要件定義評価ソースコード</p>
+      </div>
+    </section>
+
+    <section class="slide" hidden>
+      <div class="content process">
+        <p class="node">自然言語の要件定義書</p>
+        <p class="transition">↓ LLMが生成（ソースコードを生成するのと同じ要領）</p>
+        <p class="node">要件定義評価ソースコード</p>
+        <p class="transition">↓ コンパイル</p>
+        <p class="node">評価軸とユーザーシナリオを生成</p>
+      </div>
+    </section>
+
+    <section class="slide" hidden>
+      <div class="content process">
+        <p class="transition">↓ LLMによる実行</p>
+        <p class="node">LLMがユーザーシナリオに沿って成果物を操作し、<br>決まった書式で証跡を残す</p>
+      </div>
+    </section>
+
+    <section class="slide" hidden>
+      <div class="content process">
+        <p class="transition">↓ LLMによる実行</p>
+        <p class="node">LLMがユーザーシナリオに沿って成果物を操作し、<br>決まった書式で証跡を残す</p>
+        <p class="transition">↓ Jevに送信</p>
+        <p class="node">Jevが評価軸と証跡をもとに成果物を採点</p>
+      </div>
+    </section>
+
+    <section class="slide" hidden>
+      <div class="content process">
+        <p class="node">得点をもとに完成かどうかを判断</p>
+        <p class="transition">↓</p>
+        <p class="node">必要に応じて次の要件定義へフィードバック</p>
+      </div>
+    </section>
+
+    <section class="slide" hidden>
+      <div class="content center stack">
+        <p class="accent" aria-hidden="true">↻</p>
+        <h2 class="headline">次の開発ループが<br><span class="accent">自動で回る</span></h2>
+      </div>
+    </section>
+
+    <section class="slide" hidden>
+      <h2 class="content center display">🤩 <span class="accent">Happy!!</span></h2>
+    </section>
   </main>
+  <output class="position" id="position" aria-label="スライド番号"></output>
+
+  <script>
+    const presentation = document.querySelector("#presentation");
+    const slides = presentation.querySelectorAll(".slide");
+    const position = document.querySelector("#position");
+    let currentSlide = 0;
+
+    function updatePosition() {
+      position.value = `${currentSlide + 1} / ${slides.length}`;
+    }
+
+    function moveSlide(direction) {
+      const nextSlide = currentSlide + direction;
+      if (nextSlide < 0 || nextSlide >= slides.length) return;
+
+      slides[currentSlide].hidden = true;
+      slides[nextSlide].hidden = false;
+      currentSlide = nextSlide;
+      updatePosition();
+      window.scrollTo(0, 0);
+    }
+
+    document.addEventListener("keydown", (event) => {
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+
+      const direction = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+      if (typeof direction !== "number") return;
+
+      event.preventDefault();
+      if (!event.repeat) moveSlide(direction);
+    });
+
+    presentation.addEventListener("click", () => moveSlide(1));
+    updatePosition();
+  </script>
 </body>
 </html>
