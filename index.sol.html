@@ -1,0 +1,848 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LT資料 · 成果物の評価を自動化する</title>
+  <style>
+    :root {
+      font-family: "Hiragino Sans", "BIZ UDPGothic", "Yu Gothic", "Noto Sans CJK JP", system-ui, sans-serif;
+      background: #132923;
+      font-synthesis: none;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    body, h1, h2, p, figure, pre, dl, dd { margin: 0; }
+
+    .slide {
+      --paper: #f9faf6;
+      --ink: #182c24;
+      --muted: #4e6056;
+      --accent: #2e6117;
+      --mark: #d9f484;
+      --line: #c6d1c5;
+      --panel: #edf2e9;
+      --edge: clamp(1.25rem, 6.3vw, 7.5rem);
+      --rail: clamp(1.25rem, 3.8vw, 4rem);
+      position: relative;
+      isolation: isolate;
+      display: grid;
+      min-height: 100vh;
+      min-height: 100svh;
+      padding: clamp(3.5rem, 8.5vh, 7.5rem) var(--edge);
+      place-items: center;
+      color: var(--ink);
+      background: var(--paper);
+    }
+
+    .slide[hidden] { display: none; }
+
+    .slide::before {
+      position: absolute;
+      z-index: -1;
+      inset: clamp(1.25rem, 4vh, 3.25rem) var(--rail) 0;
+      border-top: 1px solid var(--line);
+      background: linear-gradient(var(--accent), var(--accent)) left top / 2rem 3px no-repeat;
+      content: "";
+      pointer-events: none;
+    }
+
+    .dark {
+      --paper: #132923;
+      --ink: #f5f7e9;
+      --muted: #c4d4c5;
+      --accent: #def789;
+      --mark: #def789;
+      --line: #4c6657;
+      --panel: #1d382e;
+    }
+
+    .sand {
+      --paper: #e7d1a8;
+      --ink: #322217;
+      --muted: #614b35;
+      --accent: #8b3825;
+      --mark: #f4e5c9;
+      --line: #ad9171;
+      --panel: #efddba;
+    }
+
+    .content {
+      width: min(100%, 78rem);
+      font-size: clamp(1.125rem, min(2.8vw, 5vh), 2.5rem);
+      line-height: 1.5;
+      line-break: strict;
+      overflow-wrap: anywhere;
+    }
+
+    .center { text-align: center; }
+
+    .display, .headline {
+      font-size: clamp(2.1rem, min(6.2vw, 12vh), 7.2rem);
+      font-weight: 800;
+      line-height: 1.12;
+      letter-spacing: -0.055em;
+      text-wrap: balance;
+    }
+
+    .headline { font-size: clamp(1.9rem, min(4.7vw, 9vh), 5rem); }
+
+    .accent { color: var(--accent); }
+
+    .caption {
+      color: var(--muted);
+      font-size: 0.65em;
+      line-height: 1.5;
+    }
+
+    .stack > * + * { margin-top: 0.58em; }
+
+    .mono, .prompt-letter, .position, .model-list, .waterfall li::before {
+      font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+    }
+
+    .intro {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      align-items: center;
+      gap: 1.5em;
+    }
+
+    .intro-header { position: relative; }
+
+    .intro-header .caption:first-child {
+      width: fit-content;
+      margin-bottom: 1.25em;
+      padding-bottom: 0.32em;
+      border-bottom: 2px solid var(--accent);
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .intro-header h1 { margin-bottom: 0.18em; }
+
+    .intro-header .mono {
+      margin-bottom: 0.9em;
+      color: var(--accent);
+      font-size: 0.72em;
+    }
+
+    .orbit {
+      display: grid;
+      width: min(100%, 49vh);
+      aspect-ratio: 1;
+      justify-self: end;
+      place-items: center;
+      border: 1px solid var(--line);
+      border-radius: 50%;
+      background: repeating-radial-gradient(circle, transparent 0 11%, var(--line) 11.2% 11.5%, transparent 11.7% 16%);
+    }
+
+    .orbit::before, .orbit::after {
+      grid-area: 1 / 1;
+      border-radius: 50%;
+      content: "";
+    }
+
+    .orbit::before {
+      width: 72%;
+      aspect-ratio: 1;
+      border: clamp(3px, 0.6vw, 9px) solid var(--accent);
+      border-right-color: transparent;
+      border-bottom-color: transparent;
+      transform: rotate(-30deg);
+    }
+
+    .orbit::after {
+      width: 12%;
+      aspect-ratio: 1;
+      background: var(--accent);
+      box-shadow: 0 0 0 0.32em var(--paper);
+    }
+
+    .statement { max-width: 82rem; }
+
+    .statement .accent { display: inline-block; }
+
+    .section-divider h2 {
+      width: fit-content;
+      max-width: 100%;
+      padding-block: 0.21em;
+      border-block: 1px solid var(--line);
+    }
+
+    .prompt {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      align-items: center;
+      gap: 1.25em;
+    }
+
+    .prompt-letter {
+      padding-inline-end: 0.28em;
+      border-inline-end: 1px solid var(--line);
+      color: var(--accent);
+      font-size: clamp(3.5rem, min(15vw, 28vh), 14rem);
+      font-weight: 700;
+      line-height: 0.9;
+      letter-spacing: -0.09em;
+    }
+
+    .tool-list {
+      display: grid;
+      gap: 0;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .tool-list li {
+      position: relative;
+      padding: 0.46em 0.5em 0.46em 1.48em;
+      border-top: 1px solid var(--line);
+    }
+
+    .tool-list li:last-child { border-bottom: 1px solid var(--line); }
+
+    .tool-list li::before {
+      position: absolute;
+      top: 0.8em;
+      left: 0.34em;
+      width: 0.4em;
+      aspect-ratio: 1;
+      border: 2px solid var(--accent);
+      content: "";
+    }
+
+    .tool-reveal .tool-list {
+      grid-template-rows: repeat(3, minmax(2.75em, auto));
+    }
+
+    .tool-reveal .tool-list li[hidden] {
+      display: list-item;
+      visibility: hidden;
+    }
+
+    .tool-reveal .tool-list .current {
+      background: var(--panel);
+      color: var(--accent);
+    }
+
+    .tool-reveal .tool-list .current::before { background: var(--accent); }
+
+    .tool-list .caption { margin-top: 0.1em; }
+
+    .with-models { padding-bottom: max(7.5rem, 9vh); }
+
+    .model-list {
+      display: none;
+      position: fixed;
+      inset: auto clamp(1.25rem, 3.8vw, 4rem) 3.45rem auto;
+      padding-inline-start: 0.8em;
+      border-inline-start: 2px solid #a8c298;
+      color: #4e6056;
+      font-size: clamp(0.7rem, 1.08vw, 0.9rem);
+      line-height: 1.45;
+    }
+
+    .model-list ul {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    #presentation:has(.with-models:not([hidden])) .model-list { display: block; }
+
+    .workflow .headline, .workflow-title {
+      width: fit-content;
+      max-width: 100%;
+      padding-bottom: 0.23em;
+      border-bottom: 3px solid var(--accent);
+    }
+
+    .ratio {
+      display: grid;
+      gap: 0.48em;
+      width: min(100%, 30rem);
+      font-size: 0.67em;
+    }
+
+    .ratio-labels {
+      display: flex;
+      justify-content: space-between;
+      gap: 0.5em;
+      font-weight: 700;
+    }
+
+    .ratio-bar {
+      height: 0.82em;
+      border: 1px solid var(--ink);
+      background: var(--mark);
+    }
+
+    .ratio-bar::before {
+      display: block;
+      width: var(--human);
+      height: 100%;
+      background: var(--ink);
+      content: "";
+    }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.5em;
+      margin: 0;
+    }
+
+    .stack > .cards { margin-top: 0.72em; }
+
+    .card {
+      padding: 0.6em 0.75em;
+      border-top: 2px solid var(--line);
+      background: var(--panel);
+      font-size: 0.82em;
+    }
+
+    .card dt {
+      color: var(--accent);
+      font-weight: 800;
+    }
+
+    .card dd { margin-top: 0.18em; }
+
+    .waterfall {
+      display: grid;
+      gap: 0.24em;
+      margin: 0.74em 0 0.5em;
+      padding: 0;
+      list-style: none;
+      counter-reset: phase;
+      font-size: 0.62em;
+    }
+
+    .waterfall li {
+      position: relative;
+      width: min(74%, 29em);
+      margin-inline-start: calc(var(--step) * 4%);
+      padding: 0.23em 0.65em;
+      border-inline-start: 3px solid var(--accent);
+      background: var(--panel);
+      counter-increment: phase;
+    }
+
+    .waterfall li::before {
+      margin-inline-end: 0.6em;
+      color: var(--accent);
+      content: counter(phase, decimal-leading-zero);
+      font-size: 0.82em;
+    }
+
+    .waterfall li:last-child {
+      background: var(--mark);
+      color: var(--ink);
+      font-weight: 700;
+    }
+
+    .timeline {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.65em;
+    }
+
+    .timeline .card {
+      position: relative;
+      min-height: 5.6em;
+      border-top-color: var(--accent);
+    }
+
+    .timeline .card:not(:last-child)::after {
+      position: absolute;
+      inset: 0.62em -0.62em auto auto;
+      color: var(--accent);
+      content: "→";
+    }
+
+    .wordmark {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55em;
+      font-weight: 700;
+    }
+
+    .wordmark img {
+      width: clamp(3rem, 9vmin, 6.75rem);
+      height: auto;
+    }
+
+    .wordmark + h2 { margin-top: 0.28em; }
+
+    .example {
+      padding: 0.75em 1em;
+      border-inline-start: 0.28em solid var(--accent);
+      background: var(--panel);
+      color: var(--ink);
+      white-space: pre-wrap;
+      font: 0.78em/1.75 ui-monospace, "BIZ UDPGothic", monospace;
+    }
+
+    .process {
+      display: grid;
+      width: min(100%, 65rem);
+      font-size: clamp(1.15rem, min(3vw, 6vh), 2.85rem);
+    }
+
+    .process > * { align-self: start; }
+    .process > [hidden] { visibility: hidden; }
+
+    .node {
+      display: block;
+      padding: 0.33em 0.65em;
+      border-inline-start: 3px solid var(--accent);
+      background: var(--panel);
+      text-wrap: pretty;
+    }
+
+    .node.result {
+      background: var(--mark);
+    }
+
+    .transition {
+      display: flex;
+      align-items: center;
+      gap: 0.48em;
+      padding: 0.23em 0 0.23em 1.1em;
+      color: var(--muted);
+      font-size: 0.64em;
+      font-weight: 650;
+    }
+
+    .transition::before {
+      color: var(--accent);
+      content: "↓" / "";
+      font-size: 1.28em;
+    }
+
+    .loop-icon {
+      color: var(--accent);
+      font-size: 2.15em;
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    .closing .display {
+      width: fit-content;
+      max-width: 100%;
+      padding: 0.16em 0.35em 0.23em;
+      background: var(--mark);
+      font-family: system-ui, sans-serif;
+    }
+
+    .deck-footer {
+      display: flex;
+      position: fixed;
+      inset: auto clamp(1.25rem, 3.8vw, 4rem) clamp(0.85rem, 2.45vh, 2rem);
+      align-items: center;
+      gap: 0.8rem;
+      color: #4e6056;
+      pointer-events: none;
+    }
+
+    #presentation:has(.dark:not([hidden])) + .deck-footer { color: #def789; }
+    #presentation:has(.sand:not([hidden])) + .deck-footer { color: #75422f; }
+
+    .progress {
+      flex: 1;
+      height: 2px;
+      background: color-mix(in srgb, currentColor 24%, transparent);
+    }
+
+    .progress::before {
+      display: block;
+      width: var(--progress);
+      height: 100%;
+      background: currentColor;
+      content: "";
+    }
+
+    .position {
+      color: inherit;
+      font-size: 0.82rem;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    @media (max-width: 38rem) {
+      .intro { grid-template-columns: 1fr; }
+      .orbit {
+        width: min(42vw, 25vh);
+        justify-self: center;
+      }
+      .prompt { gap: 0.5em; }
+      .cards { grid-template-columns: 1fr; }
+      .timeline .card { min-height: 0; }
+      .timeline .card:not(:last-child)::after { display: none; }
+      .waterfall li {
+        width: 86%;
+        margin-inline-start: calc(var(--step) * 2%);
+      }
+    }
+
+    @media (max-height: 29rem) {
+      .workflow-overview .headline { font-size: clamp(1.5rem, 7vh, 2rem); }
+      .waterfall { gap: 0.15em; }
+      .waterfall li { padding-block: 0.13em; }
+    }
+  </style>
+</head>
+<body>
+  <main id="presentation">
+    <section class="slide dark">
+      <div class="content intro">
+        <header class="intro-header">
+          <p class="caption">自己紹介</p>
+          <h1 class="display">塚本大祐</h1>
+          <p class="mono">aharisu</p>
+          <p class="caption">株式会社セキュアサイクル</p>
+        </header>
+        <div class="orbit" aria-hidden="true"></div>
+      </div>
+    </section>
+
+    <section class="slide dark" hidden>
+      <h2 class="content center display statement">趣味は<br><span class="accent">車輪の再発明</span></h2>
+    </section>
+
+    <section class="slide dark" hidden>
+      <div class="content center stack">
+        <h2 class="headline">将来に不安のない<br>エンジニアです</h2>
+        <p class="caption">（ただ能天気なだけ🤪）</p>
+      </div>
+    </section>
+
+    <section class="slide dark section-divider" hidden>
+      <h2 class="content center display">発表内容</h2>
+    </section>
+
+    <section class="slide dark" hidden>
+      <div class="content center stack statement">
+        <p>成果物が受け入れ基準に達しているかを</p>
+        <h2 class="headline accent">要件定義をもとに評価する仕組み</h2>
+      </div>
+    </section>
+
+    <section class="slide sand" hidden>
+      <div class="content prompt">
+        <span class="prompt-letter">Q.</span>
+        <h2 class="display">もの作ってますか？</h2>
+      </div>
+    </section>
+
+    <section class="slide sand" hidden>
+      <div class="content prompt">
+        <span class="prompt-letter">A.</span>
+        <h2 class="display">私は作ってます</h2>
+      </div>
+    </section>
+
+    <section class="slide sand tool-reveal" hidden>
+      <div class="content">
+        <ul class="tool-list">
+          <li class="current">
+            <strong>プロジェクト管理ツール</strong>
+            <p class="caption">Redmine、Linear、GitHub Projectsのようなツール</p>
+          </li>
+          <li hidden aria-hidden="true"><strong>TODO管理ツール</strong></li>
+          <li hidden aria-hidden="true">
+            <strong>オレオレエージェント開発フロー</strong>
+            <p class="caption">上の2つをツールとして活用</p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="slide sand tool-reveal" hidden>
+      <div class="content">
+        <ul class="tool-list">
+          <li>
+            <strong>プロジェクト管理ツール</strong>
+            <p class="caption">Redmine、Linear、GitHub Projectsのようなツール</p>
+          </li>
+          <li class="current"><strong>TODO管理ツール</strong></li>
+          <li hidden aria-hidden="true">
+            <strong>オレオレエージェント開発フロー</strong>
+            <p class="caption">上の2つをツールとして活用</p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="slide sand tool-reveal" hidden>
+      <div class="content">
+        <ul class="tool-list">
+          <li>
+            <strong>プロジェクト管理ツール</strong>
+            <p class="caption">Redmine、Linear、GitHub Projectsのようなツール</p>
+          </li>
+          <li><strong>TODO管理ツール</strong></li>
+          <li class="current">
+            <strong>オレオレエージェント開発フロー</strong>
+            <p class="caption">上の2つをツールとして活用</p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="slide sand" hidden>
+      <div class="content">
+        <ul class="tool-list">
+          <li>ローカルの地価をずっと監視して蓄積するツール</li>
+          <li>私の個人情報をすべて知っているパーソナルアシスタント</li>
+          <li>
+            Jev公開時に作ったプログラミング言語
+            <p class="caption">Bool値が0〜1で変化し、すべての if 文が確率的に分岐</p>
+          </li>
+          <li>パンレシピ記録ツール（今作ってる）</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="slide section-divider" hidden>
+      <h2 class="content center display">最近の開発スタイル</h2>
+    </section>
+
+    <section class="slide workflow with-models" hidden>
+      <div class="content stack">
+        <h2 class="headline">要件定義</h2>
+        <p><strong>Astra / Carbon / 私</strong>の三者で協議</p>
+        <div class="ratio" style="--human: 80%">
+          <p class="ratio-labels"><span>人間 8割</span><span class="accent">AI 2割</span></p>
+          <div class="ratio-bar" aria-hidden="true"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide workflow with-models" hidden>
+      <div class="content stack">
+        <h2 class="headline">基本設計</h2>
+        <p><strong>Sol / Neon / 私</strong>の三者で協議</p>
+        <div class="ratio" style="--human: 20%">
+          <p class="ratio-labels"><span>人間 2割</span><span class="accent">AI 8割</span></p>
+          <div class="ratio-bar" aria-hidden="true"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide workflow with-models" hidden>
+      <div class="content stack">
+        <h2 class="headline">実装の準備</h2>
+        <p><strong>Sol / Neon</strong> が担当</p>
+        <dl class="cards">
+          <div class="card">
+            <dt>チケット起票</dt>
+            <dd>自作のプロジェクト管理システムに Epic / Task を起票</dd>
+          </div>
+          <div class="card">
+            <dt>テスト作成</dt>
+            <dd>実装時の設計契約となるテストを作成</dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+
+    <section class="slide workflow with-models" hidden>
+      <div class="content stack">
+        <h2 class="headline">エージェントフローの管理</h2>
+        <p><strong>Hydrogen</strong> がフローを起動・監視し、進捗を追跡</p>
+        <p class="caption">広い意味でのハーネスとなるツール群と、それを扱うAI管理者</p>
+        <p class="caption"><strong class="accent">AI 10割 ＋ ツール群</strong></p>
+      </div>
+    </section>
+
+    <section class="slide workflow with-models" hidden>
+      <div class="content stack">
+        <h2 class="headline">詳細設計・実装</h2>
+        <p><strong>Terra / Sonnet</strong> がフローの中で詳細設計と実装を担当</p>
+        <p class="caption"><strong class="accent">AI 10割</strong></p>
+      </div>
+    </section>
+
+    <section class="slide workflow with-models" hidden>
+      <div class="content stack">
+        <h2 class="headline">レビュー・マージ</h2>
+        <p>レビューやマージなど、実装以外の作業は<br><strong class="accent">すべて Hydrogen が担当</strong></p>
+        <p class="caption"><strong class="accent">AI 10割</strong></p>
+      </div>
+    </section>
+
+    <section class="slide" hidden>
+      <div class="content stack">
+        <h2 class="headline">成果物を使って評価</h2>
+        <p>すべての Epic / Task が完了したら、<br>私が成果物を使って、また次の要件定義へ。</p>
+        <p class="accent"><strong>このサイクルを一生回す。</strong></p>
+      </div>
+    </section>
+
+    <section class="slide workflow-overview" hidden>
+      <figure class="content">
+        <figcaption class="headline workflow-title">要件定義から評価まで</figcaption>
+        <ol class="waterfall">
+          <li style="--step: 0">要件定義</li>
+          <li style="--step: 1">基本設計</li>
+          <li style="--step: 2">チケット起票・テスト作成</li>
+          <li style="--step: 3">エージェントフローを起動・管理</li>
+          <li style="--step: 4">詳細設計・実装</li>
+          <li style="--step: 5">レビュー・マージ</li>
+          <li style="--step: 6">成果物を使って評価</li>
+        </ol>
+        <p class="caption"><strong class="accent">↻ 評価をもとに次の要件定義へ</strong></p>
+      </figure>
+    </section>
+
+    <section class="slide" hidden>
+      <div class="content stack">
+        <dl class="cards timeline">
+          <div class="card"><dt>朝</dt><dd>要件定義</dd></div>
+          <div class="card"><dt>昼</dt><dd>成果物を評価して、次の要件定義</dd></div>
+          <div class="card"><dt>夕方</dt><dd>また成果物を評価して、次の要件定義</dd></div>
+        </dl>
+        <p class="center">……🤔</p>
+      </div>
+    </section>
+
+    <section class="slide" hidden>
+      <h2 class="content center display">私、一生<br><span class="accent">評価と要件定義</span>してます 🤯</h2>
+    </section>
+
+    <section class="slide" hidden>
+      <h2 class="content center headline">少なくとも<span class="accent">評価は自動化</span>したいよね……🤖</h2>
+    </section>
+
+    <section class="slide" hidden>
+      <div class="content center">
+        <div class="wordmark caption">
+          <img src="./assets/typesafe-ai.png" alt="" width="400" height="400">
+          <span>TypeSafe AI</span>
+        </div>
+        <h2 class="display"><span class="accent">Jev</span>を使おう</h2>
+      </div>
+    </section>
+
+    <section class="slide" hidden>
+      <div class="content stack">
+        <h2 class="headline">自然言語の要件定義書</h2>
+        <pre class="example"><code>なんかズバッと使えて、がががーという感じに動いて、スパンと終わる感じで
+ﾖﾛｼｸ😁</code></pre>
+      </div>
+    </section>
+
+    <section class="slide" hidden>
+      <div class="content process">
+        <p class="node">自然言語の要件定義書</p>
+        <p class="transition">LLMが生成（ソースコードを生成するのと同じ要領）</p>
+        <p class="node result">要件定義評価ソースコード</p>
+        <p class="transition" hidden>コンパイル</p>
+        <p class="node" hidden>評価軸と評価用のユーザーシナリオを生成</p>
+      </div>
+    </section>
+
+    <section class="slide" hidden>
+      <div class="content process">
+        <p class="node">自然言語の要件定義書</p>
+        <p class="transition">LLMが生成（ソースコードを生成するのと同じ要領）</p>
+        <p class="node">要件定義評価ソースコード</p>
+        <p class="transition">コンパイル</p>
+        <p class="node result">評価軸と評価用のユーザーシナリオを生成</p>
+      </div>
+    </section>
+
+    <section class="slide" hidden>
+      <div class="content process">
+        <p class="transition">LLMによる実行</p>
+        <p class="node result">LLMがユーザーシナリオに沿って成果物を操作し、<br>決まった書式で証跡を残す</p>
+        <p class="transition" hidden>Jevに送信</p>
+        <p class="node" hidden>Jevが評価軸と証跡をもとに成果物を採点</p>
+      </div>
+    </section>
+
+    <section class="slide" hidden>
+      <div class="content process">
+        <p class="transition">LLMによる実行</p>
+        <p class="node">LLMがユーザーシナリオに沿って成果物を操作し、<br>決まった書式で証跡を残す</p>
+        <p class="transition">Jevに送信</p>
+        <p class="node result">Jevが評価軸と証跡をもとに成果物を採点</p>
+      </div>
+    </section>
+
+    <section class="slide" hidden>
+      <div class="content process">
+        <p class="node">得点をもとに完成かどうかを判断</p>
+        <p class="transition" aria-hidden="true"></p>
+        <p class="node result">必要に応じて次の要件定義へフィードバック</p>
+      </div>
+    </section>
+
+    <section class="slide" hidden>
+      <div class="content center stack">
+        <p class="loop-icon" aria-hidden="true">↻</p>
+        <h2 class="headline">次の開発ループが<br><span class="accent">自動で回る</span></h2>
+      </div>
+    </section>
+
+    <section class="slide closing" hidden>
+      <h2 class="content center display">🤩 Happy!!</h2>
+    </section>
+
+    <aside class="model-list" aria-label="モデル一覧">
+      <ul>
+        <li>Astra - Carbon</li>
+        <li>Sol - Neon</li>
+        <li>Terra - Hydrogen - Sonnet</li>
+        <li>Luna</li>
+      </ul>
+    </aside>
+  </main>
+  <footer class="deck-footer">
+    <div class="progress" aria-hidden="true"></div>
+    <output class="position" id="position" aria-label="スライド番号"></output>
+  </footer>
+
+  <script>
+    const presentation = document.querySelector("#presentation");
+    const slides = presentation.querySelectorAll(".slide");
+    const position = document.querySelector("#position");
+    const progress = document.querySelector(".progress");
+    let currentSlide = 0;
+
+    function updatePosition() {
+      const slideNumber = currentSlide + 1;
+      position.value = `${String(slideNumber).padStart(2, "0")} / ${slides.length}`;
+      progress.style.setProperty("--progress", `${slideNumber / slides.length * 100}%`);
+    }
+
+    function moveSlide(direction) {
+      const nextSlide = currentSlide + direction;
+      if (nextSlide < 0 || nextSlide >= slides.length) return;
+
+      slides[currentSlide].hidden = true;
+      slides[nextSlide].hidden = false;
+      currentSlide = nextSlide;
+      updatePosition();
+      window.scrollTo(0, 0);
+    }
+
+    document.addEventListener("keydown", (event) => {
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+
+      const direction = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+      if (typeof direction !== "number") return;
+
+      event.preventDefault();
+      if (!event.repeat) moveSlide(direction);
+    });
+
+    presentation.addEventListener("click", () => moveSlide(1));
+    updatePosition();
+  </script>
+</body>
+</html>

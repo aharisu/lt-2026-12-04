@@ -1,0 +1,1758 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>成果物が受け入れ基準に達しているかを要件定義をもとに評価する仕組み</title>
+  <style>
+    :root {
+      --font-sans: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "BIZ UDPGothic", "Yu Gothic", "Noto Sans JP", system-ui, -apple-system, sans-serif;
+      --font-mono: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --radius-lg: 24px;
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      font-family: var(--font-sans);
+      background: #0b1120;
+      color-scheme: light;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    h1, h2, h3, p, ul, ol, figure, pre, dl, dd {
+      margin: 0;
+    }
+
+    /* =========================================
+       Progress Bar (Top)
+       ========================================= */
+    .progress-track {
+      position: fixed;
+      inset: 0 0 auto 0;
+      height: 4px;
+      background: rgba(148, 163, 184, 0.16);
+      z-index: 40;
+      pointer-events: none;
+    }
+
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #3b82f6, #818cf8);
+      transition: width 320ms var(--ease-out), background 320ms ease;
+    }
+
+    body[data-theme="sand"] .progress-bar {
+      background: linear-gradient(90deg, #a63d17, #d97706);
+    }
+
+    body[data-theme="jev"] .progress-bar {
+      background: linear-gradient(90deg, #2563eb, #e84db8);
+    }
+
+    /* =========================================
+       Slide Base & Themes
+       ========================================= */
+    #presentation {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .slide {
+      --ink: #0f172a;
+      --muted: #475569;
+      --accent: #2563eb;
+      --accent-soft: rgba(37, 99, 235, 0.1);
+      --accent-border: rgba(37, 99, 235, 0.28);
+      --surface: rgba(255, 255, 255, 0.9);
+      --surface-subtle: #f1f5f9;
+      --line: rgba(15, 23, 42, 0.11);
+      --shadow: 0 12px 32px -12px rgba(15, 23, 42, 0.12), 0 2px 6px rgba(15, 23, 42, 0.04);
+
+      position: relative;
+      display: grid;
+      place-items: center;
+      width: 100%;
+      height: 100vh;
+      height: 100svh;
+      padding: clamp(1.5rem, 5.5vmin, 4.5rem) clamp(1.5rem, 7vw, 7rem);
+      padding-bottom: max(3.5rem, 6vmin);
+      color: var(--ink);
+      background-color: #f9fafc;
+      background-image:
+        radial-gradient(circle at 85% 12%, rgba(37, 99, 235, 0.06), transparent 42%),
+        linear-gradient(rgba(15, 23, 42, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(15, 23, 42, 0.03) 1px, transparent 1px);
+      background-size: 100% 100%, 40px 40px, 40px 40px;
+      overflow: hidden;
+    }
+
+    .slide[hidden] {
+      display: none;
+    }
+
+    .slide:not([hidden]) .content {
+      animation: slideEnter 360ms var(--ease-out) both;
+    }
+
+    @keyframes slideEnter {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .slide:not([hidden]) .content {
+        animation: none;
+      }
+    }
+
+    /* Act 1: Dark Theme */
+    .theme-dark {
+      --ink: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #60a5fa;
+      --accent-soft: rgba(96, 165, 250, 0.14);
+      --accent-border: rgba(96, 165, 250, 0.35);
+      --surface: rgba(30, 41, 59, 0.62);
+      --surface-subtle: rgba(30, 41, 59, 0.45);
+      --line: rgba(148, 163, 184, 0.22);
+      --shadow: 0 20px 45px -16px rgba(0, 0, 0, 0.55);
+
+      background-color: #0b1120;
+      background-image:
+        radial-gradient(circle at 20% 20%, rgba(59, 130, 246, 0.16), transparent 45%),
+        radial-gradient(circle at 85% 80%, rgba(129, 140, 248, 0.14), transparent 45%),
+        radial-gradient(rgba(148, 163, 184, 0.18) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 28px 28px;
+    }
+
+    /* Act 2: Warm Sand (#e7d1a8) */
+    .theme-sand {
+      --ink: #2c1e12;
+      --muted: #695036;
+      --accent: #a63d17;
+      --accent-soft: rgba(166, 61, 23, 0.11);
+      --accent-border: rgba(166, 61, 23, 0.32);
+      --surface: rgba(255, 251, 243, 0.64);
+      --surface-subtle: rgba(255, 251, 243, 0.35);
+      --line: rgba(94, 62, 32, 0.18);
+      --shadow: 0 12px 28px -12px rgba(72, 45, 18, 0.18);
+
+      background-color: #e7d1a8;
+      background-image:
+        radial-gradient(circle at 15% 15%, rgba(255, 248, 231, 0.55), transparent 50%),
+        radial-gradient(circle at 88% 88%, rgba(180, 125, 62, 0.22), transparent 52%);
+      background-size: 100% 100%;
+    }
+
+    /* Act 3b: White + Jev Magenta Accent */
+    .theme-jev {
+      --accent: #db2777;
+      --accent-secondary: #2563eb;
+      --accent-soft: rgba(219, 39, 119, 0.09);
+      --accent-border: rgba(219, 39, 119, 0.3);
+
+      background-color: #ffffff;
+      background-image:
+        radial-gradient(circle at 84% 16%, rgba(232, 77, 184, 0.08), transparent 44%),
+        radial-gradient(circle at 14% 86%, rgba(37, 99, 235, 0.06), transparent 44%),
+        linear-gradient(rgba(15, 23, 42, 0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(15, 23, 42, 0.025) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 40px 40px, 40px 40px;
+    }
+
+    .with-models {
+      padding-bottom: max(6.8rem, 8vmin);
+    }
+
+    /* =========================================
+       Typography & Common Layout
+       ========================================= */
+    .content {
+      position: relative;
+      z-index: 2;
+      width: min(100%, 64rem);
+      font-size: clamp(1.15rem, min(2.6vw, 4.8vh), 2.35rem);
+      line-height: 1.55;
+      line-break: strict;
+      overflow-wrap: anywhere;
+    }
+
+    .center {
+      text-align: center;
+    }
+
+    .stack > * + * {
+      margin-top: 0.65em;
+    }
+
+    .kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55em;
+      font-family: var(--font-mono);
+      font-size: 0.52em;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+
+    .kicker::before {
+      content: "";
+      display: inline-block;
+      width: 1.8em;
+      height: 2px;
+      background: currentColor;
+      border-radius: 2px;
+    }
+
+    .kicker.centered::after {
+      content: "";
+      display: inline-block;
+      width: 1.8em;
+      height: 2px;
+      background: currentColor;
+      border-radius: 2px;
+    }
+
+    .display {
+      font-size: clamp(2.1rem, min(5.6vw, 9.6vh), 5.4rem);
+      font-weight: 800;
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+      text-wrap: balance;
+    }
+
+    .headline {
+      font-size: clamp(1.7rem, min(4.1vw, 7.2vh), 3.85rem);
+      font-weight: 800;
+      line-height: 1.25;
+      letter-spacing: -0.015em;
+      text-wrap: balance;
+    }
+
+    .subhead {
+      font-size: clamp(1.15rem, min(2.4vw, 4.2vh), 2rem);
+      font-weight: 500;
+      color: var(--muted);
+    }
+
+    .caption {
+      color: var(--muted);
+      font-size: 0.72em;
+      line-height: 1.55;
+    }
+
+    .accent {
+      color: var(--accent);
+    }
+
+    .gradient-text {
+      background: linear-gradient(120deg, #60a5fa 0%, #a78bfa 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .theme-jev .gradient-text {
+      background: linear-gradient(120deg, #2563eb 0%, #e84db8 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .highlight-mark {
+      padding: 0.04em 0.24em;
+      border-radius: 0.22em;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4em;
+      padding: 0.32em 0.85em;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      font-size: 0.72em;
+      font-weight: 600;
+      color: var(--muted);
+      box-shadow: var(--shadow);
+    }
+
+    /* =========================================
+       Slide 1: Intro Card
+       ========================================= */
+    .intro-card {
+      position: relative;
+      display: grid;
+      gap: 0.55em;
+      padding: clamp(1.6rem, 4.5vmin, 3.2rem) clamp(1.8rem, 5vw, 3.8rem);
+      border-radius: var(--radius-lg);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(12px);
+      overflow: hidden;
+    }
+
+    .intro-card::before {
+      content: "";
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 6px;
+      background: linear-gradient(180deg, #60a5fa, #818cf8);
+    }
+
+    .intro-name-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 0.4em 0.7em;
+    }
+
+    .handle-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.18em 0.65em;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      color: var(--accent);
+      font-family: var(--font-mono);
+      font-size: 0.55em;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .intro-org {
+      font-size: 0.82em;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    /* =========================================
+       Act 2: Q & A + Tool Build-up + 2x2 Grid
+       ========================================= */
+    .qa-block {
+      display: grid;
+      justify-items: center;
+      gap: 0.25em;
+      text-align: center;
+    }
+
+    .qa-badge {
+      display: inline-grid;
+      place-items: center;
+      width: 2.1em;
+      height: 2.1em;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #fffaf0;
+      font-family: var(--font-mono);
+      font-size: clamp(1.4rem, 3.6vmin, 2.5rem);
+      font-weight: 800;
+      box-shadow: 0 10px 24px -6px rgba(166, 61, 23, 0.45);
+      margin-bottom: 0.2em;
+    }
+
+    .build-list {
+      display: grid;
+      gap: 0.6em;
+      padding: 0;
+      list-style: none;
+    }
+
+    .build-item {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      align-items: start;
+      gap: 0.7em;
+      padding: 0.65em 0.9em;
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow);
+      transition: opacity 220ms ease;
+    }
+
+    .build-item.is-prev {
+      background: var(--surface-subtle);
+      box-shadow: none;
+      opacity: 0.66;
+    }
+
+    .build-item.is-active {
+      border-color: var(--accent-border);
+      box-shadow: 0 14px 30px -12px rgba(166, 61, 23, 0.28);
+    }
+
+    .build-num {
+      display: inline-grid;
+      place-items: center;
+      min-width: 2.1em;
+      height: 2.1em;
+      padding-inline: 0.4em;
+      border-radius: var(--radius-sm);
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-family: var(--font-mono);
+      font-size: 0.65em;
+      font-weight: 800;
+      margin-top: 0.1em;
+    }
+
+    .build-item.is-active .build-num {
+      background: var(--accent);
+      color: #fffaf0;
+    }
+
+    .build-body strong {
+      display: block;
+      font-weight: 800;
+      line-height: 1.35;
+    }
+
+    .build-body .caption {
+      margin-top: 0.22em;
+    }
+
+    .project-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.75em;
+    }
+
+    .project-card {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35em;
+      padding: 0.8em 0.95em;
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow);
+    }
+
+    .project-tag {
+      align-self: flex-start;
+      padding: 0.16em 0.55em;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-family: var(--font-mono);
+      font-size: 0.48em;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+    }
+
+    .project-title {
+      font-size: 0.82em;
+      font-weight: 750;
+      line-height: 1.4;
+    }
+
+    .project-desc {
+      font-size: 0.58em;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    /* =========================================
+       Act 3: Workflow Steps, Ratio & Cards
+       ========================================= */
+    .step-header {
+      display: flex;
+      align-items: center;
+      gap: 0.6em;
+      margin-bottom: 0.15em;
+    }
+
+    .step-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.2em 0.7em;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      color: var(--accent);
+      font-family: var(--font-mono);
+      font-size: 0.48em;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+    }
+
+    .actor-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.38em;
+      font-size: 0.95em;
+    }
+
+    .model-chip {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.12em 0.55em;
+      border-radius: 8px;
+      background: #eff6ff;
+      border: 1px solid rgba(37, 99, 235, 0.25);
+      color: #1d4ed8;
+      font-weight: 800;
+      font-size: 0.9em;
+    }
+
+    .model-chip.human {
+      background: #f1f5f9;
+      border-color: rgba(15, 23, 42, 0.2);
+      color: #0f172a;
+    }
+
+    .ratio-box {
+      display: grid;
+      gap: 0.45em;
+      width: min(100%, 34rem);
+      margin-top: 0.9em;
+      padding: 0.75em 0.95em;
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow);
+      font-size: 0.64em;
+    }
+
+    .ratio-labels {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 800;
+    }
+
+    .ratio-human-label {
+      color: #334155;
+    }
+
+    .ratio-ai-label {
+      color: var(--accent);
+    }
+
+    .ratio-track {
+      display: flex;
+      height: 0.75em;
+      border-radius: 999px;
+      overflow: hidden;
+      background: #e2e8f0;
+    }
+
+    .ratio-seg-human {
+      width: var(--human, 0%);
+      background: linear-gradient(90deg, #334155, #475569);
+    }
+
+    .ratio-seg-ai {
+      flex: 1;
+      background: linear-gradient(90deg, #3b82f6, #2563eb);
+    }
+
+    /* Two-column + Plus Bridge */
+    .split-plus {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: stretch;
+      gap: 0.7em;
+      margin-top: 0.75em;
+    }
+
+    .plus-circle {
+      align-self: center;
+      display: grid;
+      place-items: center;
+      width: 1.8em;
+      height: 1.8em;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #fff;
+      font-weight: 800;
+      font-size: 0.9em;
+      box-shadow: 0 6px 16px -4px rgba(37, 99, 235, 0.45);
+    }
+
+    .info-card {
+      padding: 0.85em 1em;
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow);
+      display: grid;
+      gap: 0.35em;
+      align-content: start;
+    }
+
+    .info-card dt {
+      font-size: 0.78em;
+      font-weight: 800;
+      color: var(--accent);
+    }
+
+    .info-card dd {
+      font-size: 0.74em;
+      line-height: 1.5;
+      color: var(--ink);
+    }
+
+    .note-box {
+      padding: 0.65em 0.95em;
+      border-radius: var(--radius-sm);
+      border-left: 4px solid var(--accent);
+      background: var(--accent-soft);
+      font-size: 0.72em;
+      color: var(--ink);
+    }
+
+    /* =========================================
+       Floating Model List (Slides 13-18)
+       ========================================= */
+    .model-list {
+      display: none;
+      position: fixed;
+      inset: auto 1.25rem 2.3rem auto;
+      z-index: 30;
+      padding: 0.55rem 0.85rem;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.88);
+      border: 1px solid rgba(15, 23, 42, 0.1);
+      box-shadow: 0 8px 20px -8px rgba(15, 23, 42, 0.14);
+      backdrop-filter: blur(8px);
+      font-size: 0.72rem;
+      line-height: 1.55;
+      color: #64748b;
+      text-align: right;
+      pointer-events: none;
+    }
+
+    .model-list-title {
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #94a3b8;
+      margin-bottom: 0.2rem;
+    }
+
+    .model-list ul {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+
+    .model-list .m-name {
+      padding: 0.05em 0.28em;
+      border-radius: 4px;
+      transition: background 200ms ease, color 200ms ease;
+    }
+
+    .model-list .m-name.is-active {
+      background: rgba(37, 99, 235, 0.13);
+      color: #1d4ed8;
+      font-weight: 800;
+    }
+
+    #presentation:has(.with-models:not([hidden])) .model-list {
+      display: block;
+    }
+
+    /* =========================================
+       Slide 20: Waterfall Diagram
+       ========================================= */
+    .waterfall-wrap {
+      position: relative;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: stretch;
+      gap: 0.8rem;
+      margin-top: 0.65em;
+    }
+
+    .waterfall-steps {
+      display: grid;
+      gap: 0.34em;
+      padding: 0;
+      list-style: none;
+      font-size: 0.56em;
+    }
+
+    .wf-step {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.8em;
+      width: min(72%, 34em);
+      margin-left: calc(var(--step) * 4.5%);
+      padding: 0.42em 0.85em;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-left: 5px solid var(--bar-color, #2563eb);
+      box-shadow: 0 4px 12px -6px rgba(15, 23, 42, 0.12);
+    }
+
+    .wf-step-title {
+      font-weight: 750;
+      color: var(--ink);
+    }
+
+    .wf-step-meta {
+      font-size: 0.82em;
+      font-weight: 700;
+      color: var(--bar-color, #2563eb);
+      white-space: nowrap;
+    }
+
+    .wf-step.is-eval {
+      background: #fff1f2;
+      border-color: rgba(225, 29, 72, 0.25);
+      --bar-color: #e11d48;
+    }
+
+    .wf-step.is-human-ai {
+      --bar-color: #4f46e5;
+    }
+
+    .wf-step.is-ai {
+      --bar-color: #2563eb;
+    }
+
+    .wf-loop-rail {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-width: 4.5rem;
+    }
+
+    .wf-loop-svg {
+      width: 5.2rem;
+      height: 100%;
+      min-height: 14rem;
+      overflow: visible;
+    }
+
+    .wf-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1.1em;
+      margin-top: 0.7em;
+      font-size: 0.52em;
+      color: var(--muted);
+    }
+
+    .wf-legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4em;
+      font-weight: 600;
+    }
+
+    .wf-dot {
+      width: 0.75em;
+      height: 0.75em;
+      border-radius: 50%;
+    }
+
+    /* =========================================
+       Slide 21: Daily Timeline
+       ========================================= */
+    .day-timeline {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr auto 1fr;
+      align-items: center;
+      gap: 0.55em;
+    }
+
+    .day-card {
+      display: grid;
+      gap: 0.35em;
+      padding: 0.9em 0.95em;
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow);
+      height: 100%;
+    }
+
+    .day-time {
+      display: flex;
+      align-items: center;
+      gap: 0.35em;
+      font-size: 0.78em;
+      font-weight: 800;
+      color: var(--accent);
+    }
+
+    .day-desc {
+      font-size: 0.74em;
+      line-height: 1.5;
+      color: var(--ink);
+    }
+
+    .day-arrow {
+      font-size: 0.95em;
+      font-weight: 800;
+      color: #94a3b8;
+    }
+
+    .thinking-line {
+      margin-top: 0.9em;
+      font-size: 1.15em;
+      letter-spacing: 0.14em;
+      color: var(--muted);
+    }
+
+    /* =========================================
+       Slide 24: Jev Hero + Logo
+       ========================================= */
+    .jev-hero {
+      display: grid;
+      justify-items: center;
+      gap: 0.55em;
+      text-align: center;
+    }
+
+    .brand-lockup {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55em;
+      padding: 0.32em 0.85em 0.32em 0.45em;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid rgba(219, 39, 119, 0.22);
+      box-shadow: 0 10px 28px -10px rgba(219, 39, 119, 0.28);
+      font-size: 0.72em;
+      font-weight: 800;
+      color: #0f172a;
+    }
+
+    .brand-lockup img {
+      width: 1.85em;
+      height: 1.85em;
+      border-radius: 50%;
+      display: block;
+    }
+
+    /* =========================================
+       Slide 25: Natural Language Code Window
+       ========================================= */
+    .code-window {
+      border-radius: var(--radius-md);
+      background: #0f172a;
+      color: #f8fafc;
+      box-shadow: 0 22px 48px -16px rgba(15, 23, 42, 0.35);
+      overflow: hidden;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+    }
+
+    .code-titlebar {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.65rem 1rem;
+      background: rgba(30, 41, 59, 0.85);
+      border-bottom: 1px solid rgba(148, 163, 184, 0.15);
+    }
+
+    .win-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+    }
+
+    .win-dot.r { background: #fb7185; }
+    .win-dot.y { background: #fbbf24; }
+    .win-dot.g { background: #34d399; }
+
+    .code-filename {
+      margin-left: 0.4rem;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      color: #94a3b8;
+    }
+
+    .code-body {
+      padding: clamp(1.2rem, 3.5vmin, 2.2rem) clamp(1.3rem, 3.8vmin, 2.4rem);
+      font-family: var(--font-mono);
+      font-size: clamp(1rem, min(2.3vw, 4vh), 1.9rem);
+      line-height: 1.75;
+      white-space: pre-wrap;
+      color: #f1f5f9;
+    }
+
+    /* =========================================
+       Slides 26-31: Jev Pipeline Flow
+       ========================================= */
+    .pipeline {
+      display: grid;
+      justify-items: center;
+      gap: 0.42em;
+      width: min(100%, 54rem);
+      margin-inline: auto;
+      font-size: clamp(1.05rem, min(2.25vw, 4.1vh), 1.95rem);
+    }
+
+    .pipe-node {
+      width: 100%;
+      padding: 0.68em 1.15em;
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      border: 1.5px solid var(--line);
+      box-shadow: var(--shadow);
+      text-align: center;
+      font-weight: 700;
+      line-height: 1.45;
+      color: var(--ink);
+    }
+
+    .pipe-node.is-muted {
+      opacity: 0.68;
+      box-shadow: none;
+    }
+
+    .pipe-node.is-focus {
+      border-color: var(--accent);
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.96), rgba(253, 242, 248, 0.95));
+      color: #9d174d;
+      box-shadow: 0 14px 32px -12px rgba(219, 39, 119, 0.28);
+    }
+
+    .pipe-node.is-focus-blue {
+      border-color: #2563eb;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.96), rgba(239, 246, 255, 0.96));
+      color: #1e40af;
+      box-shadow: 0 14px 32px -12px rgba(37, 99, 235, 0.25);
+    }
+
+    .pipe-edge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45em;
+      padding: 0.2em 0.8em;
+      border-radius: 999px;
+      background: var(--surface-subtle);
+      color: var(--muted);
+      font-size: 0.68em;
+      font-weight: 700;
+    }
+
+    .pipe-edge.is-jev {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .pipe-arrow-icon {
+      display: inline-block;
+      font-weight: 900;
+      color: var(--accent);
+    }
+
+    .loop-hero {
+      display: grid;
+      justify-items: center;
+      gap: 0.55em;
+      text-align: center;
+    }
+
+    .loop-badge {
+      display: inline-grid;
+      place-items: center;
+      width: 3.4em;
+      height: 3.4em;
+      border-radius: 50%;
+      background: linear-gradient(135deg, rgba(37, 99, 235, 0.12), rgba(219, 39, 119, 0.14));
+      border: 1.5px solid rgba(219, 39, 119, 0.28);
+      margin-bottom: 0.2em;
+    }
+
+    .loop-badge svg {
+      width: 1.85em;
+      height: 1.85em;
+      stroke: #db2777;
+    }
+
+    /* =========================================
+       Slide 32: Happy Finale
+       ========================================= */
+    .finale {
+      display: grid;
+      justify-items: center;
+      gap: 0.35em;
+      text-align: center;
+    }
+
+    .finale-emoji {
+      font-size: clamp(3.2rem, 11vmin, 6.8rem);
+      line-height: 1;
+      filter: drop-shadow(0 14px 24px rgba(219, 39, 119, 0.22));
+    }
+
+    /* =========================================
+       Slide Counter (Bottom Right)
+       ========================================= */
+    .position {
+      position: fixed;
+      inset: auto 1.25rem 0.75rem auto;
+      z-index: 35;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: #64748b;
+      pointer-events: none;
+      transition: color 240ms ease;
+    }
+
+    body[data-theme="dark"] .position {
+      color: #94a3b8;
+    }
+
+    body[data-theme="sand"] .position {
+      color: #6b533b;
+    }
+
+    /* =========================================
+       Responsive Adjustments
+       ========================================= */
+    @media (max-width: 48rem) {
+      .project-grid,
+      .split-plus,
+      .day-timeline {
+        grid-template-columns: 1fr;
+      }
+
+      .plus-circle,
+      .day-arrow {
+        justify-self: center;
+        transform: rotate(90deg);
+      }
+
+      .waterfall-wrap {
+        grid-template-columns: 1fr;
+      }
+
+      .wf-loop-rail {
+        display: none;
+      }
+
+      .wf-step {
+        width: 92%;
+        margin-left: calc(var(--step) * 1.4%);
+      }
+    }
+  </style>
+</head>
+<body data-theme="dark">
+  <div class="progress-track" aria-hidden="true">
+    <div class="progress-bar" id="progressBar"></div>
+  </div>
+
+  <main id="presentation">
+    <!-- 01: 自己紹介 -->
+    <section class="slide theme-dark" data-theme="dark">
+      <div class="content">
+        <header class="intro-card">
+          <p class="kicker">PROFILE / 自己紹介</p>
+          <div class="intro-name-row">
+            <h1 class="display">塚本大祐</h1>
+            <span class="handle-badge">@aharisu</span>
+          </div>
+          <p class="intro-org">株式会社セキュアサイクル</p>
+        </header>
+      </div>
+    </section>
+
+    <!-- 02: 趣味は車輪の再発明 -->
+    <section class="slide theme-dark" data-theme="dark" hidden>
+      <div class="content center stack">
+        <p class="kicker centered">HOBBY</p>
+        <h2 class="display">趣味は<span class="gradient-text">車輪の再発明</span></h2>
+      </div>
+    </section>
+
+    <!-- 03: 将来に不安のないエンジニアです -->
+    <section class="slide theme-dark" data-theme="dark" hidden>
+      <div class="content center stack">
+        <h2 class="headline">将来に不安のないエンジニアです</h2>
+        <p><span class="pill">（ただ能天気なだけ 🤪）</span></p>
+      </div>
+    </section>
+
+    <!-- 04: 発表内容 -->
+    <section class="slide theme-dark" data-theme="dark" hidden>
+      <div class="content center stack">
+        <p class="kicker centered">TODAY'S TOPIC</p>
+        <h2 class="display">発表内容</h2>
+      </div>
+    </section>
+
+    <!-- 05: テーマ -->
+    <section class="slide theme-dark" data-theme="dark" hidden>
+      <div class="content center stack">
+        <p class="subhead">成果物が受け入れ基準に達しているかを</p>
+        <h2 class="headline gradient-text">要件定義をもとに評価する仕組み</h2>
+      </div>
+    </section>
+
+    <!-- 06: Q. もの作ってますか？ -->
+    <section class="slide theme-sand" data-theme="sand" hidden>
+      <div class="content qa-block">
+        <span class="qa-badge" aria-hidden="true">Q</span>
+        <h2 class="display">もの作ってますか？</h2>
+      </div>
+    </section>
+
+    <!-- 07: A. 私は作ってます -->
+    <section class="slide theme-sand" data-theme="sand" hidden>
+      <div class="content qa-block">
+        <span class="qa-badge" aria-hidden="true">A</span>
+        <h2 class="display">私は作ってます</h2>
+      </div>
+    </section>
+
+    <!-- 08: 作っているもの 1 -->
+    <section class="slide theme-sand" data-theme="sand" hidden>
+      <div class="content">
+        <ul class="build-list">
+          <li class="build-item is-active">
+            <span class="build-num">01</span>
+            <div class="build-body">
+              <strong>プロジェクト管理ツール</strong>
+              <p class="caption">昔でいう Redmine や、モダンな Linear・GitHub Projects のようなもの</p>
+            </div>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 09: 作っているもの 2 -->
+    <section class="slide theme-sand" data-theme="sand" hidden>
+      <div class="content">
+        <ul class="build-list">
+          <li class="build-item is-prev">
+            <span class="build-num">01</span>
+            <div class="build-body">
+              <strong>プロジェクト管理ツール</strong>
+            </div>
+          </li>
+          <li class="build-item is-active">
+            <span class="build-num">02</span>
+            <div class="build-body">
+              <strong>TODO管理ツール</strong>
+            </div>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 10: 作っているもの 3 -->
+    <section class="slide theme-sand" data-theme="sand" hidden>
+      <div class="content">
+        <ul class="build-list">
+          <li class="build-item is-prev">
+            <span class="build-num">01</span>
+            <div class="build-body">
+              <strong>プロジェクト管理ツール</strong>
+            </div>
+          </li>
+          <li class="build-item is-prev">
+            <span class="build-num">02</span>
+            <div class="build-body">
+              <strong>TODO管理ツール</strong>
+            </div>
+          </li>
+          <li class="build-item is-active">
+            <span class="build-num">03</span>
+            <div class="build-body">
+              <strong>オレオレエージェント開発フロー</strong>
+              <p class="caption">上記二つをツールとして活用する自作エージェント開発フロー</p>
+            </div>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 11: 作っているもの その他4選 -->
+    <section class="slide theme-sand" data-theme="sand" hidden>
+      <div class="content stack">
+        <p class="kicker">SIDE PROJECTS</p>
+        <div class="project-grid">
+          <article class="project-card">
+            <span class="project-tag">MONITOR</span>
+            <h3 class="project-title">ローカルの地価をずっと監視して蓄積するツール</h3>
+          </article>
+          <article class="project-card">
+            <span class="project-tag">ASSISTANT</span>
+            <h3 class="project-title">私の個人情報を全て知っているパーソナルアシスタント</h3>
+          </article>
+          <article class="project-card">
+            <span class="project-tag">LANGUAGE</span>
+            <h3 class="project-title">Jevが公開されたとき作成したプログラミング言語</h3>
+            <p class="project-desc">Bool値が 0〜1 の範囲で変化して、if文のすべてが確率的に分岐する</p>
+          </article>
+          <article class="project-card">
+            <span class="project-tag">WIP 🍞</span>
+            <h3 class="project-title">パンレシピ記録ツール（今作ってる）</h3>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 12: 最近の開発スタイル -->
+    <section class="slide" data-theme="light" hidden>
+      <div class="content center stack">
+        <p class="kicker centered">WORKFLOW</p>
+        <h2 class="display">最近の開発スタイル</h2>
+      </div>
+    </section>
+
+    <!-- 13: 要件定義 -->
+    <section class="slide with-models" data-theme="light" data-active-models="Astra,Carbon" hidden>
+      <div class="content stack">
+        <div class="step-header">
+          <span class="step-pill">PHASE 01</span>
+        </div>
+        <h2 class="headline">要件定義</h2>
+        <p class="actor-row">
+          <span class="model-chip">Astra</span>
+          <span>/</span>
+          <span class="model-chip">Carbon</span>
+          <span>/</span>
+          <span class="model-chip human">私</span>
+          <span>の三者間協議</span>
+        </p>
+        <div class="ratio-box" style="--human: 80%">
+          <div class="ratio-labels">
+            <span class="ratio-human-label">人間 8割</span>
+            <span class="ratio-ai-label">AI 2割</span>
+          </div>
+          <div class="ratio-track" aria-hidden="true">
+            <div class="ratio-seg-human"></div>
+            <div class="ratio-seg-ai"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 14: 基本設計 -->
+    <section class="slide with-models" data-theme="light" data-active-models="Sol,Neon" hidden>
+      <div class="content stack">
+        <div class="step-header">
+          <span class="step-pill">PHASE 02</span>
+        </div>
+        <h2 class="headline">基本設計</h2>
+        <p class="actor-row">
+          <span class="model-chip">Sol</span>
+          <span>/</span>
+          <span class="model-chip">Neon</span>
+          <span>/</span>
+          <span class="model-chip human">私</span>
+          <span>の三者間協議</span>
+        </p>
+        <div class="ratio-box" style="--human: 20%">
+          <div class="ratio-labels">
+            <span class="ratio-human-label">人間 2割</span>
+            <span class="ratio-ai-label">AI 8割</span>
+          </div>
+          <div class="ratio-track" aria-hidden="true">
+            <div class="ratio-seg-human"></div>
+            <div class="ratio-seg-ai"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 15: チケット起票 + テスト作成 -->
+    <section class="slide with-models" data-theme="light" data-active-models="Sol,Neon" hidden>
+      <div class="content stack">
+        <div class="step-header">
+          <span class="step-pill">PHASE 03</span>
+        </div>
+        <p class="actor-row">
+          <span class="model-chip">Sol</span>
+          <span>/</span>
+          <span class="model-chip">Neon</span>
+          <span>が実装の準備を担当</span>
+        </p>
+        <dl class="split-plus">
+          <div class="info-card">
+            <dt>チケット起票（Epic / Task）</dt>
+            <dd>自作プロジェクト管理システムに Epic / Task を起票</dd>
+          </div>
+          <div class="plus-circle" aria-hidden="true">＋</div>
+          <div class="info-card">
+            <dt>設計契約テストの作成</dt>
+            <dd>実装フェーズのための設計契約としてテストを作成</dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+
+    <!-- 16: エージェントフロー起動・監視・管理 -->
+    <section class="slide with-models" data-theme="light" data-active-models="Hydrogen" hidden>
+      <div class="content stack">
+        <div class="step-header">
+          <span class="step-pill">PHASE 04</span>
+        </div>
+        <h2 class="headline">エージェントフローの起動・管理</h2>
+        <p class="actor-row">
+          <span class="model-chip">Hydrogen</span>
+          <span>がフローを起動して監視・管理、進捗を追跡</span>
+        </p>
+        <p class="note-box">広い意味のハーネスとなるツール群と、それを扱う AI 管理者</p>
+        <div class="ratio-box" style="--human: 0%">
+          <div class="ratio-labels">
+            <span class="ratio-human-label">人間 0割</span>
+            <span class="ratio-ai-label">AI 10割 ＋ ツール群</span>
+          </div>
+          <div class="ratio-track" aria-hidden="true">
+            <div class="ratio-seg-human"></div>
+            <div class="ratio-seg-ai"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 17: 詳細設計・実装 -->
+    <section class="slide with-models" data-theme="light" data-active-models="Terra,Sonnet" hidden>
+      <div class="content stack">
+        <div class="step-header">
+          <span class="step-pill">PHASE 05</span>
+        </div>
+        <h2 class="headline">詳細設計・実装</h2>
+        <p class="actor-row">
+          <span class="model-chip">Terra</span>
+          <span>/</span>
+          <span class="model-chip">Sonnet</span>
+          <span>がエージェントフローの中で担当</span>
+        </p>
+        <div class="ratio-box" style="--human: 0%">
+          <div class="ratio-labels">
+            <span class="ratio-human-label">人間 0割</span>
+            <span class="ratio-ai-label">AI 10割</span>
+          </div>
+          <div class="ratio-track" aria-hidden="true">
+            <div class="ratio-seg-human"></div>
+            <div class="ratio-seg-ai"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 18: レビュー・マージ -->
+    <section class="slide with-models" data-theme="light" data-active-models="Hydrogen" hidden>
+      <div class="content stack">
+        <div class="step-header">
+          <span class="step-pill">PHASE 06</span>
+        </div>
+        <h2 class="headline">レビュー・マージ</h2>
+        <p class="actor-row">
+          <span>実装以外の作業は全て</span>
+          <span class="model-chip">Hydrogen</span>
+          <span>が担当</span>
+        </p>
+        <div class="ratio-box" style="--human: 0%">
+          <div class="ratio-labels">
+            <span class="ratio-human-label">人間 0割</span>
+            <span class="ratio-ai-label">AI 10割</span>
+          </div>
+          <div class="ratio-track" aria-hidden="true">
+            <div class="ratio-seg-human"></div>
+            <div class="ratio-seg-ai"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 19: 成果物を使って評価 -->
+    <section class="slide" data-theme="light" hidden>
+      <div class="content stack">
+        <p class="kicker">EVALUATION</p>
+        <h2 class="headline">全ての Epic / Task が消化されたら</h2>
+        <p>私が成果物を使ってみて、もう一度次の要件定義をするサイクルを<br><strong class="highlight-mark">一生まわす</strong></p>
+      </div>
+    </section>
+
+    <!-- 20: ウォーターフォールの図 -->
+    <section class="slide" data-theme="light" hidden>
+      <figure class="content">
+        <figcaption class="headline">開発フローの全体像</figcaption>
+        <div class="waterfall-wrap">
+          <ol class="waterfall-steps">
+            <li class="wf-step is-human-ai" style="--step: 0">
+              <span class="wf-step-title">1. 要件定義</span>
+              <span class="wf-step-meta">Astra / Carbon / 私（人8:AI2）</span>
+            </li>
+            <li class="wf-step is-human-ai" style="--step: 1">
+              <span class="wf-step-title">2. 基本設計</span>
+              <span class="wf-step-meta">Sol / Neon / 私（人2:AI8）</span>
+            </li>
+            <li class="wf-step is-ai" style="--step: 2">
+              <span class="wf-step-title">3. チケット起票・契約テスト作成</span>
+              <span class="wf-step-meta">Sol / Neon</span>
+            </li>
+            <li class="wf-step is-ai" style="--step: 3">
+              <span class="wf-step-title">4. エージェントフロー起動・管理</span>
+              <span class="wf-step-meta">Hydrogen + ツール群</span>
+            </li>
+            <li class="wf-step is-ai" style="--step: 4">
+              <span class="wf-step-title">5. 詳細設計・実装</span>
+              <span class="wf-step-meta">Terra / Sonnet</span>
+            </li>
+            <li class="wf-step is-ai" style="--step: 5">
+              <span class="wf-step-title">6. レビュー・マージ</span>
+              <span class="wf-step-meta">Hydrogen</span>
+            </li>
+            <li class="wf-step is-eval" style="--step: 6">
+              <span class="wf-step-title">7. 成果物を使って評価</span>
+              <span class="wf-step-meta">私（手動）</span>
+            </li>
+          </ol>
+
+          <div class="wf-loop-rail" aria-hidden="true">
+            <svg class="wf-loop-svg" viewBox="0 0 96 320" fill="none">
+              <defs>
+                <marker id="wfArrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                  <path d="M 0 1 L 8 5 L 0 9 z" fill="#e11d48" />
+                </marker>
+              </defs>
+              <path d="M 10 295 H 44 Q 58 295 58 281 V 34 Q 58 20 44 20 H 14"
+                    stroke="#e11d48" stroke-width="3" stroke-dasharray="6 5"
+                    marker-end="url(#wfArrow)" />
+              <text x="80" y="160" fill="#e11d48" font-size="13" font-weight="800"
+                    text-anchor="middle" transform="rotate(-90 80 160)">次の要件定義へループ</text>
+            </svg>
+          </div>
+        </div>
+
+        <div class="wf-legend">
+          <span class="wf-legend-item"><span class="wf-dot" style="background:#4f46e5"></span>人間 ＋ AI 協議</span>
+          <span class="wf-legend-item"><span class="wf-dot" style="background:#2563eb"></span>AI 10割（自動化済み）</span>
+          <span class="wf-legend-item"><span class="wf-dot" style="background:#e11d48"></span>人間による手動評価 ↻</span>
+        </div>
+      </figure>
+    </section>
+
+    <!-- 21: 朝・昼・夕方 -->
+    <section class="slide" data-theme="light" hidden>
+      <div class="content center stack">
+        <div class="day-timeline">
+          <article class="day-card">
+            <div class="day-time">☀️ 朝</div>
+            <p class="day-desc">要件定義</p>
+          </article>
+          <span class="day-arrow" aria-hidden="true">→</span>
+          <article class="day-card">
+            <div class="day-time">🌤️ 昼</div>
+            <p class="day-desc">成果物を評価して<br>次の要件定義</p>
+          </article>
+          <span class="day-arrow" aria-hidden="true">→</span>
+          <article class="day-card">
+            <div class="day-time">🌆 夕方</div>
+            <p class="day-desc">また成果物を評価して<br>次の要件定義</p>
+          </article>
+        </div>
+        <p class="thinking-line">……… 🤔</p>
+      </div>
+    </section>
+
+    <!-- 22: 私、一生評価と要件定義してます -->
+    <section class="slide" data-theme="light" hidden>
+      <div class="content center stack">
+        <h2 class="display">私、一生<br><span class="highlight-mark">評価と要件定義</span>してます 🤯</h2>
+      </div>
+    </section>
+
+    <!-- 23: 少なくとも評価は自動化したいよね -->
+    <section class="slide" data-theme="light" hidden>
+      <div class="content center stack">
+        <h2 class="headline">少なくとも<span class="accent">評価は自動化</span>したいよね……🤖</h2>
+      </div>
+    </section>
+
+    <!-- 24: Jevを使おう -->
+    <section class="slide theme-jev" data-theme="jev" hidden>
+      <div class="content jev-hero">
+        <div class="brand-lockup">
+          <img src="./assets/typesafe-ai.png" alt="TypeSafe AI ロゴ" width="400" height="400">
+          <span>TypeSafe AI</span>
+        </div>
+        <h2 class="display"><span class="gradient-text">Jev</span>を使おう</h2>
+      </div>
+    </section>
+
+    <!-- 25: 自然言語の要件定義書 -->
+    <section class="slide theme-jev" data-theme="jev" hidden>
+      <div class="content stack">
+        <p class="kicker">INPUT</p>
+        <h2 class="headline">自然言語の要件定義書</h2>
+        <div class="code-window">
+          <div class="code-titlebar" aria-hidden="true">
+            <span class="win-dot r"></span>
+            <span class="win-dot y"></span>
+            <span class="win-dot g"></span>
+            <span class="code-filename">requirements.txt</span>
+          </div>
+          <pre class="code-body"><code>なんかズバッと使えて、がががーという感じに動いて、スパンと終わる感じで
+ﾖﾛｼｸ😁</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- 26: パイプライン 1 -->
+    <section class="slide theme-jev" data-theme="jev" hidden>
+      <div class="content">
+        <div class="pipeline">
+          <div class="pipe-node is-muted">自然言語の要件定義書</div>
+          <div class="pipe-edge">
+            <span class="pipe-arrow-icon">↓</span>
+            <span>LLMが生成（ソースコードを生成するのと同じ要領）</span>
+          </div>
+          <div class="pipe-node is-focus-blue">要件定義評価ソースコード</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 27: パイプライン 2 -->
+    <section class="slide theme-jev" data-theme="jev" hidden>
+      <div class="content">
+        <div class="pipeline">
+          <div class="pipe-node is-muted">自然言語の要件定義書</div>
+          <div class="pipe-edge">
+            <span class="pipe-arrow-icon">↓</span>
+            <span>LLMが生成（ソースコードを生成するのと同じ要領）</span>
+          </div>
+          <div class="pipe-node is-muted">要件定義評価ソースコード</div>
+          <div class="pipe-edge is-jev">
+            <span class="pipe-arrow-icon">↓</span>
+            <span>コンパイル</span>
+          </div>
+          <div class="pipe-node is-focus">評価軸と評価のためのユーザーシナリオを生成</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 28: パイプライン 3 -->
+    <section class="slide theme-jev" data-theme="jev" hidden>
+      <div class="content">
+        <div class="pipeline">
+          <div class="pipe-edge">
+            <span class="pipe-arrow-icon">↓</span>
+            <span>LLMによる実行</span>
+          </div>
+          <div class="pipe-node is-focus-blue">
+            成果物をLLMがユーザーシナリオに基づいて操作して、<br>証跡を残す（決まった書式があります）
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 29: パイプライン 4 -->
+    <section class="slide theme-jev" data-theme="jev" hidden>
+      <div class="content">
+        <div class="pipeline">
+          <div class="pipe-edge">
+            <span class="pipe-arrow-icon">↓</span>
+            <span>LLMによる実行</span>
+          </div>
+          <div class="pipe-node is-muted">
+            成果物をLLMがユーザーシナリオに基づいて操作して、<br>証跡を残す（決まった書式があります）
+          </div>
+          <div class="pipe-edge is-jev">
+            <span class="pipe-arrow-icon">↓</span>
+            <span>Jevに送信</span>
+          </div>
+          <div class="pipe-node is-focus">評価軸と証跡をもとに生成物に対して得点をつける</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 30: 得点で完成判断 → フィードバック -->
+    <section class="slide theme-jev" data-theme="jev" hidden>
+      <div class="content">
+        <div class="pipeline">
+          <div class="pipe-node">得られた得点で完成の判断を行う</div>
+          <div class="pipe-edge is-jev">
+            <span class="pipe-arrow-icon">↓</span>
+          </div>
+          <div class="pipe-node is-focus">必要に応じて次の要件定義へフィードバック</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 31: 自動で次の開発ループが回る -->
+    <section class="slide theme-jev" data-theme="jev" hidden>
+      <div class="content loop-hero">
+        <div class="loop-badge" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+            <polyline points="21 3 21 9 15 9" />
+          </svg>
+        </div>
+        <p class="pipe-edge is-jev"><span class="pipe-arrow-icon">↓</span><span>AUTONOMOUS LOOP</span></p>
+        <h2 class="headline"><span class="gradient-text">自動で次の開発ループが回る</span></h2>
+      </div>
+    </section>
+
+    <!-- 32: Happy!! -->
+    <section class="slide theme-jev" data-theme="jev" hidden>
+      <div class="content finale">
+        <div class="finale-emoji" aria-hidden="true">🤩</div>
+        <h2 class="display"><span class="gradient-text">Happy!!</span></h2>
+      </div>
+    </section>
+
+    <!-- 共通モデルリスト（スライド13〜18の右下に表示） -->
+    <aside class="model-list" id="modelList" aria-label="モデル一覧">
+      <div class="model-list-title">MODELS</div>
+      <ul>
+        <li><span class="m-name" data-model="Astra">Astra</span> - <span class="m-name" data-model="Carbon">Carbon</span></li>
+        <li><span class="m-name" data-model="Sol">Sol</span> - <span class="m-name" data-model="Neon">Neon</span></li>
+        <li><span class="m-name" data-model="Terra">Terra</span> - <span class="m-name" data-model="Hydrogen">Hydrogen</span> - <span class="m-name" data-model="Sonnet">Sonnet</span></li>
+        <li><span class="m-name" data-model="Luna">Luna</span></li>
+      </ul>
+    </aside>
+  </main>
+
+  <output class="position" id="position" aria-label="スライド番号"></output>
+
+  <script>
+    const presentation = document.querySelector("#presentation");
+    const slides = Array.from(presentation.querySelectorAll(".slide"));
+    const position = document.querySelector("#position");
+    const progressBar = document.querySelector("#progressBar");
+    const modelNames = Array.from(document.querySelectorAll("#modelList .m-name"));
+
+    let currentSlide = 0;
+
+    function syncSlideUI() {
+      const active = slides[currentSlide];
+      const theme = active.dataset.theme || "light";
+      document.body.dataset.theme = theme;
+
+      position.value = `${currentSlide + 1} / ${slides.length}`;
+      const ratio = ((currentSlide + 1) / slides.length) * 100;
+      progressBar.style.width = `${ratio}%`;
+
+      // Highlight models mentioned on the current slide
+      const activeModels = new Set(
+        (active.dataset.activeModels || "")
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean)
+      );
+      modelNames.forEach((el) => {
+        el.classList.toggle("is-active", activeModels.has(el.dataset.model));
+      });
+
+      // Keep URL hash synced for easy navigation/reload
+      const targetHash = `#${currentSlide + 1}`;
+      if (window.location.hash !== targetHash) {
+        history.replaceState(null, "", targetHash);
+      }
+    }
+
+    function showSlide(index) {
+      if (index < 0 || index >= slides.length || index === currentSlide) return;
+      slides[currentSlide].hidden = true;
+      slides[index].hidden = false;
+      currentSlide = index;
+      syncSlideUI();
+      window.scrollTo(0, 0);
+    }
+
+    function moveSlide(direction) {
+      showSlide(currentSlide + direction);
+    }
+
+    document.addEventListener("keydown", (event) => {
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
+
+      const keyMap = {
+        ArrowLeft: -1,
+        ArrowUp: -1,
+        PageUp: -1,
+        ArrowRight: 1,
+        ArrowDown: 1,
+        PageDown: 1,
+        " ": 1
+      };
+
+      if (event.key === "Home") {
+        event.preventDefault();
+        showSlide(0);
+        return;
+      }
+      if (event.key === "End") {
+        event.preventDefault();
+        showSlide(slides.length - 1);
+        return;
+      }
+
+      const direction = keyMap[event.key];
+      if (typeof direction !== "number") return;
+
+      event.preventDefault();
+      if (!event.repeat) moveSlide(direction);
+    });
+
+    presentation.addEventListener("click", () => {
+      const selection = window.getSelection();
+      if (selection && selection.toString().length > 0) return;
+      moveSlide(1);
+    });
+
+    // Touch swipe support
+    let touchStartX = null;
+    presentation.addEventListener("touchstart", (e) => {
+      if (e.touches.length === 1) touchStartX = e.touches[0].clientX;
+    }, { passive: true });
+    presentation.addEventListener("touchend", (e) => {
+      if (touchStartX === null || e.changedTouches.length !== 1) return;
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      touchStartX = null;
+      if (Math.abs(dx) > 48) moveSlide(dx < 0 ? 1 : -1);
+    }, { passive: true });
+
+    // Initialize from URL hash if present
+    const initialNum = parseInt(window.location.hash.replace("#", ""), 10);
+    if (!Number.isNaN(initialNum) && initialNum >= 1 && initialNum <= slides.length) {
+      slides[0].hidden = true;
+      currentSlide = initialNum - 1;
+      slides[currentSlide].hidden = false;
+    }
+
+    syncSlideUI();
+  </script>
+</body>
+</html>

@@ -1,0 +1,654 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LT資料 · 成果物の評価を自動化する</title>
+  <style>
+    :root {
+      font-family: system-ui, "Hiragino Sans", "Yu Gothic", sans-serif;
+      background: #121a31;
+    }
+
+    body, h1, h2, p, figure, pre, dl, dd {
+      margin: 0;
+    }
+
+    .slide {
+      --ink: #192339;
+      --muted: #4f5d73;
+      --accent: #2748c6;
+      --line: #d6dce6;
+      box-sizing: border-box;
+      display: grid;
+      min-height: 100vh;
+      min-height: 100svh;
+      padding: clamp(1.25rem, 5.5vmin, 5rem) clamp(1.25rem, 7vw, 8rem);
+      padding-bottom: max(3rem, 5.5vmin);
+      place-items: center;
+      color: var(--ink);
+      background: #fff;
+    }
+
+    .slide[hidden] {
+      display: none;
+    }
+
+    .dark {
+      --ink: #f7f9ff;
+      --muted: #bfcbe4;
+      --accent: #b3c5ff;
+      --line: #536484;
+      background: #121a31;
+    }
+
+    .sand {
+      --accent: #6d4226;
+      --muted: #584632;
+      background: #e7d1a8;
+    }
+
+    .content {
+      width: min(100%, 66rem);
+      font-size: clamp(1.25rem, min(3vw, 5.8vh), 3rem);
+      line-height: 1.55;
+      line-break: strict;
+      overflow-wrap: anywhere;
+    }
+
+    .center {
+      text-align: center;
+    }
+
+    .display, .headline {
+      font-size: clamp(2rem, min(5.7vw, 10vh), 5.75rem);
+      font-weight: 780;
+      line-height: 1.25;
+      text-wrap: balance;
+    }
+
+    .headline {
+      font-size: clamp(1.65rem, min(4.3vw, 8vh), 4.25rem);
+    }
+
+    .accent {
+      color: var(--accent);
+    }
+
+    .caption {
+      color: var(--muted);
+      font-size: 0.68em;
+    }
+
+    .stack > * + * {
+      margin-top: 0.6em;
+    }
+
+    .intro-header {
+      width: fit-content;
+      padding-inline-start: 0.65em;
+      border-inline-start: 0.12em solid var(--accent);
+    }
+
+    .intro-header h1 {
+      margin-block: 0.06em;
+    }
+
+    .prompt {
+      display: grid;
+      justify-items: center;
+      gap: 0.28em;
+    }
+
+    .prompt-letter {
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .tool-list {
+      display: grid;
+      gap: 0.45em;
+      margin: 0;
+      padding-inline-start: 1.25em;
+    }
+
+    .tool-list li::marker {
+      color: var(--accent);
+    }
+
+    .tool-list .caption {
+      margin-top: 0.15em;
+    }
+
+    .with-models {
+      padding-bottom: max(6.5rem, 5.5vmin);
+    }
+
+    .model-list {
+      display: none;
+      position: fixed;
+      inset: auto 1rem 2rem auto;
+      color: #4f5d73;
+      font-size: 0.75rem;
+      line-height: 1.4;
+      text-align: right;
+    }
+
+    .model-list ul {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    #presentation:has(.with-models:not([hidden])) .model-list {
+      display: block;
+    }
+
+    .ratio {
+      display: grid;
+      gap: 0.37em;
+      width: min(100%, 28rem);
+      margin-top: 0.75em;
+      font-size: 0.62em;
+    }
+
+    .ratio-labels {
+      display: flex;
+      justify-content: space-between;
+      gap: 0.5em;
+      font-weight: 700;
+    }
+
+    .ratio-bar {
+      height: 0.4em;
+      background: var(--accent);
+    }
+
+    .ratio-bar::before {
+      display: block;
+      width: var(--human);
+      height: 100%;
+      background: #273757;
+      content: "";
+    }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.65em 1.2em;
+      margin-top: 0.65em;
+    }
+
+    .card {
+      padding-top: 0.5em;
+      border-top: 1px solid var(--line);
+      font-size: 0.82em;
+    }
+
+    .card dt {
+      color: var(--accent);
+      font-weight: 750;
+    }
+
+    .card dd {
+      margin-top: 0.25em;
+    }
+
+    .waterfall {
+      display: grid;
+      gap: 0.3em;
+      margin-block: 0.8em;
+      padding: 0;
+      list-style: none;
+      font-size: 0.58em;
+    }
+
+    .waterfall li {
+      box-sizing: border-box;
+      width: min(70%, 29em);
+      margin-inline-start: calc(var(--step) * 5%);
+      padding: 0.3em 0.65em;
+      border-inline-start: 0.15em solid var(--line);
+    }
+
+    .waterfall li:last-child {
+      border-inline-start-color: var(--accent);
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .timeline {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .wordmark {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45em;
+      font-weight: 700;
+    }
+
+    .wordmark img {
+      width: 1.45em;
+      height: 1.45em;
+    }
+
+    .wordmark + h2 {
+      margin-top: 0.35em;
+    }
+
+    .example {
+      padding: 0.35em 0.85em;
+      border-inline-start: 0.15em solid var(--line);
+      color: var(--muted);
+      white-space: pre-wrap;
+      font: 0.7em/1.65 ui-monospace, monospace;
+    }
+
+    .process {
+      display: grid;
+      gap: 0.24em;
+      width: min(100%, 52rem);
+      font-size: clamp(1.1rem, min(2.65vw, 5.4vh), 2.5rem);
+      text-align: center;
+    }
+
+    .node {
+      text-wrap: pretty;
+    }
+
+    .node:last-child {
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .transition {
+      color: var(--muted);
+      font-size: 0.65em;
+      font-weight: 650;
+    }
+
+    .position {
+      position: fixed;
+      inset: auto 1rem 0.75rem auto;
+      color: #4f5d73;
+      font-size: 0.8rem;
+      font-variant-numeric: tabular-nums;
+      pointer-events: none;
+    }
+
+    #presentation:has(.dark:not([hidden])) + .position {
+      color: #bfcbe4;
+    }
+
+    @media (max-width: 38rem) {
+      .cards, .timeline {
+        grid-template-columns: 1fr;
+      }
+
+      .waterfall li {
+        width: 85%;
+        margin-inline-start: calc(var(--step) * 2.5%);
+      }
+    }
+  
+    :root { background:#152b24; font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif }
+    .slide { --ink:#172d25; --accent:#166444; --muted:#53655b; --line:#afbbb0; --paper:#fafaf4;
+      position:relative; isolation:isolate; background-color:var(--paper);
+      background-image:radial-gradient(color-mix(in srgb,var(--ink) 14%,transparent) .8px, transparent .9px);
+      background-size:22px 22px; padding-block-start:max(4rem,9vh) }
+    .dark { --paper:#152b24; --ink:#fff7de; --accent:#e0ff80; --muted:#cbd8c6 }
+    .sand { --paper:#e7d1a8; --ink:#352714; --muted:#5f503b; --accent:#774218; --line:#9f8967 }
+    .slide::before { content:attr(data-chapter); position:absolute; top:3.5vh; inset-inline:6vw;
+      border-top:2px solid currentColor; padding-top:.65em; font:600 clamp(11px,1vw,16px)/1.3 monospace; letter-spacing:.12em }
+    .display,.headline { font-family:"Yu Mincho","Hiragino Mincho ProN","Noto Serif CJK JP",serif; letter-spacing:-.045em; line-height:1.35 }
+    .intro-header { border:0; padding:0 }
+    .intro-header h1 { font-size:clamp(3rem,7vw,8rem); margin:.18em 0 .28em }
+    .intro-header small { display:block; font:italic .55em/1.1 Georgia,serif; color:var(--accent); letter-spacing:.015em }
+    .wheel { position:absolute; right:6vw; top:50%; transform:translateY(-50%) rotate(-10deg); width:min(35vw,60vh); color:var(--accent); z-index:-1 }
+    .prompt-letter { font:italic clamp(4rem,12vmin,10rem)/1 Georgia,serif }
+    .tool-list { list-style:none; padding:0; gap:0 }
+    .tool-list li { padding:.38em 0; border-top:1px solid var(--line) }
+    .tool-list li:last-child { border-bottom:1px solid var(--line) }
+    .with-models .headline { border-bottom:2px solid; padding-bottom:.18em }
+    .ratio { width:min(100%,36rem) }
+    .ratio-bar { height:.65em; background:#39815e }
+    .ratio-bar::before { background:#20342b }
+    .card,.node,.example { background:#ebefe5; border-color:var(--accent); padding:.65em .85em }
+    .node:last-child,.waterfall li:last-child { background:#1c4836; color:#fff9e5 }
+    .waterfall li { background:#e7ede2; border-color:#69967e }
+    .position { font-family:monospace; right:6vw; bottom:1.8vh }
+    .model-list { right:6vw; bottom:5vh }
+    body::after { content:""; position:fixed; bottom:0; left:0; height:4px; width:var(--progress); background:#749a44; pointer-events:none }
+    @media(max-width:38rem) { .wheel { width:32vw;right:4vw } .slide {padding-block-end:3rem} .with-models {padding-block-end:8rem} }
+  </style>
+</head>
+<body>
+  <main id="presentation">
+    <section class="slide dark">
+      <div class="content">
+        <header class="intro-header">
+          <p class="caption">自己紹介</p>
+          <h1 class="headline">塚本 大祐 <small>aharisu</small></h1>
+          <p class="caption">株式会社セキュアサイクル</p>
+        </header><svg class="wheel" viewBox="-120 -120 240 240" aria-hidden="true"><g fill="none" stroke="currentColor"><circle r="106" stroke-width="5"/><circle r="98"/><circle r="84" stroke-dasharray="1 6"/><path d="M -6 -10 L 0 -98 L 9 -10" transform="rotate(0)"/><path d="M -6 -10 L 0 -98 L 9 -10" transform="rotate(15)"/><path d="M -6 -10 L 0 -98 L 9 -10" transform="rotate(30)"/><path d="M -6 -10 L 0 -98 L 9 -10" transform="rotate(45)"/><path d="M -6 -10 L 0 -98 L 9 -10" transform="rotate(60)"/><path d="M -6 -10 L 0 -98 L 9 -10" transform="rotate(75)"/><path d="M -6 -10 L 0 -98 L 9 -10" transform="rotate(90)"/><path d="M -6 -10 L 0 -98 L 9 -10" transform="rotate(105)"/><path d="M -6 -10 L 0 -98 L 9 -10" transform="rotate(120)"/><path d="M -6 -10 L 0 -98 L 9 -10" transform="rotate(135)"/><path d="M -6 -10 L 0 -98 L 9 -10" transform="rotate(150)"/><path d="M -6 -10 L 0 -98 L 9 -10" transform="rotate(165)"/><path d="M -6 -10 L 0 -98 L 9 -10" transform="rotate(180)"/><path d="M -6 -10 L 0 -98 L 9 -10" transform="rotate(195)"/><path d="M -6 -10 L 0 -98 L 9 -10" transform="rotate(210)"/><path d="M -6 -10 L 0 -98 L 9 -10" transform="rotate(225)"/><path d="M -6 -10 L 0 -98 L 9 -10" transform="rotate(240)"/><path d="M -6 -10 L 0 -98 L 9 -10" transform="rotate(255)"/><path d="M -6 -10 L 0 -98 L 9 -10" transform="rotate(270)"/><path d="M -6 -10 L 0 -98 L 9 -10" transform="rotate(285)"/><path d="M -6 -10 L 0 -98 L 9 -10" transform="rotate(300)"/><path d="M -6 -10 L 0 -98 L 9 -10" transform="rotate(315)"/><path d="M -6 -10 L 0 -98 L 9 -10" transform="rotate(330)"/><path d="M -6 -10 L 0 -98 L 9 -10" transform="rotate(345)"/><circle r="12" stroke-width="4"/><circle r="4"/></g></svg>
+      </div>
+    </section>
+
+    <section class="slide dark" hidden>
+      <h2 class="content center display">趣味は<span class="accent">車輪の再発明</span></h2>
+    </section>
+
+    <section class="slide dark" hidden>
+      <div class="content center stack">
+        <h2 class="headline">将来に不安のないエンジニアです</h2>
+        <p class="caption">（ただ能天気なだけ🤪）</p>
+      </div>
+    </section>
+
+    <section class="slide dark" hidden>
+      <h2 class="content center display">発表内容</h2>
+    </section>
+
+    <section class="slide dark" hidden>
+      <div class="content center stack">
+        <p>成果物が受け入れ基準に達しているかを</p>
+        <h2 class="headline accent">要件定義をもとに評価する仕組み</h2>
+      </div>
+    </section>
+
+    <section class="slide sand" hidden>
+      <div class="content prompt">
+        <span class="prompt-letter">Q.</span>
+        <h2 class="display center">もの作ってますか？</h2>
+      </div>
+    </section>
+
+    <section class="slide sand" hidden>
+      <div class="content prompt">
+        <span class="prompt-letter">A.</span>
+        <h2 class="display center">私は作ってます</h2>
+      </div>
+    </section>
+
+    <section class="slide sand" hidden>
+      <div class="content">
+        <ul class="tool-list">
+          <li>
+            <strong>プロジェクト管理ツール</strong>
+            <p class="caption">Redmine、Linear、GitHub Projectsのようなツール</p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="slide sand" hidden>
+      <div class="content">
+        <ul class="tool-list">
+          <li><strong>プロジェクト管理ツール</strong></li>
+          <li><strong>TODO管理ツール</strong></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="slide sand" hidden>
+      <div class="content">
+        <ul class="tool-list">
+          <li><strong>プロジェクト管理ツール</strong></li>
+          <li><strong>TODO管理ツール</strong></li>
+          <li>
+            <strong>オレオレエージェント開発フロー</strong>
+            <p class="caption">上の2つをツールとして活用</p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="slide sand" hidden>
+      <div class="content">
+        <ul class="tool-list">
+          <li>ローカルの地価をずっと監視して蓄積するツール</li>
+          <li>私の個人情報をすべて知っているパーソナルアシスタント</li>
+          <li>
+            Jev公開時に作ったプログラミング言語
+            <p class="caption">Bool値が0〜1で変化し、すべての if 文が確率的に分岐</p>
+          </li>
+          <li>パンレシピ記録ツール（今作ってる）</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="slide" hidden>
+      <h2 class="content center display">最近の開発スタイル</h2>
+    </section>
+
+    <section class="slide with-models" hidden>
+      <div class="content stack">
+        <h2 class="headline">要件定義</h2>
+        <p><strong>Astra / Carbon / 私</strong>の三者で協議</p>
+        <div class="ratio" style="--human: 80%">
+          <p class="ratio-labels"><span>人間 8割</span><span class="accent">AI 2割</span></p>
+          <div class="ratio-bar" aria-hidden="true"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide with-models" hidden>
+      <div class="content stack">
+        <h2 class="headline">基本設計</h2>
+        <p><strong>Sol / Neon / 私</strong>の三者で協議</p>
+        <div class="ratio" style="--human: 20%">
+          <p class="ratio-labels"><span>人間 2割</span><span class="accent">AI 8割</span></p>
+          <div class="ratio-bar" aria-hidden="true"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide with-models" hidden>
+      <div class="content stack">
+        <h2 class="headline">実装の準備</h2>
+        <p><strong>Sol / Neon</strong> が担当</p>
+        <dl class="cards">
+          <div class="card">
+            <dt>チケット起票</dt>
+            <dd>自作のプロジェクト管理システムに Epic / Task を起票</dd>
+          </div>
+          <div class="card">
+            <dt>テスト作成</dt>
+            <dd>実装時の設計契約となるテストを作成</dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+
+    <section class="slide with-models" hidden>
+      <div class="content stack">
+        <h2 class="headline">エージェントフローの管理</h2>
+        <p><strong>Hydrogen</strong> がフローを起動・監視し、進捗を追跡</p>
+        <p class="caption">広い意味でのハーネスとなるツール群と、それを扱うAI管理者</p>
+        <p class="caption"><strong class="accent">AI 10割 ＋ ツール群</strong></p>
+      </div>
+    </section>
+
+    <section class="slide with-models" hidden>
+      <div class="content stack">
+        <h2 class="headline">詳細設計・実装</h2>
+        <p><strong>Terra / Sonnet</strong> がフローの中で詳細設計と実装を担当</p>
+        <p class="caption"><strong class="accent">AI 10割</strong></p>
+      </div>
+    </section>
+
+    <section class="slide with-models" hidden>
+      <div class="content stack">
+        <h2 class="headline">レビュー・マージ</h2>
+        <p>レビューやマージなど、実装以外の作業は<br><strong class="accent">すべて Hydrogen が担当</strong></p>
+        <p class="caption"><strong class="accent">AI 10割</strong></p>
+      </div>
+    </section>
+
+    <section class="slide" hidden>
+      <div class="content stack">
+        <h2 class="headline">成果物を使って評価</h2>
+        <p>すべての Epic / Task が完了したら、<br>私が成果物を使って、また次の要件定義へ。</p>
+        <p class="accent"><strong>このサイクルを一生回す。</strong></p>
+      </div>
+    </section>
+
+    <section class="slide" hidden>
+      <figure class="content">
+        <figcaption class="headline">要件定義から評価まで</figcaption>
+        <ol class="waterfall">
+          <li style="--step: 0">要件定義</li>
+          <li style="--step: 1">基本設計</li>
+          <li style="--step: 2">チケット起票・テスト作成</li>
+          <li style="--step: 3">エージェントフローを起動・管理</li>
+          <li style="--step: 4">詳細設計・実装</li>
+          <li style="--step: 5">レビュー・マージ</li>
+          <li style="--step: 6">成果物を使って評価</li>
+        </ol>
+        <p class="caption"><strong class="accent">↻ 評価をもとに次の要件定義へ</strong></p>
+      </figure>
+    </section>
+
+    <section class="slide" hidden>
+      <div class="content stack">
+        <dl class="cards timeline">
+          <div class="card"><dt>朝</dt><dd>要件定義</dd></div>
+          <div class="card"><dt>昼</dt><dd>成果物を評価して、次の要件定義</dd></div>
+          <div class="card"><dt>夕方</dt><dd>また成果物を評価して、次の要件定義</dd></div>
+        </dl>
+        <p class="center">……🤔</p>
+      </div>
+    </section>
+
+    <section class="slide" hidden>
+      <h2 class="content center display">私、一生<br><span class="accent">評価と要件定義</span>してます 🤯</h2>
+    </section>
+
+    <section class="slide" hidden>
+      <h2 class="content center headline">少なくとも<span class="accent">評価は自動化</span>したいよね……🤖</h2>
+    </section>
+
+    <section class="slide" hidden>
+      <div class="content center">
+        <div class="wordmark caption">
+          <img src="./assets/typesafe-ai.png" alt="" width="400" height="400">
+          <span>TypeSafe AI</span>
+        </div>
+        <h2 class="display"><span class="accent">Jev</span>を使おう</h2>
+      </div>
+    </section>
+
+    <section class="slide" hidden>
+      <div class="content stack">
+        <h2 class="headline">自然言語の要件定義書</h2>
+        <pre class="example"><code>なんかズバッと使えて、がががーという感じに動いて、スパンと終わる感じで
+ﾖﾛｼｸ😁</code></pre>
+      </div>
+    </section>
+
+    <section class="slide" hidden>
+      <div class="content process">
+        <p class="node">自然言語の要件定義書</p>
+        <p class="transition">↓ LLMが生成（ソースコードを生成するのと同じ要領）</p>
+        <p class="node">要件定義評価ソースコード</p>
+      </div>
+    </section>
+
+    <section class="slide" hidden>
+      <div class="content process">
+        <p class="node">自然言語の要件定義書</p>
+        <p class="transition">↓ LLMが生成（ソースコードを生成するのと同じ要領）</p>
+        <p class="node">要件定義評価ソースコード</p>
+        <p class="transition">↓ コンパイル</p>
+        <p class="node">評価軸とユーザーシナリオを生成</p>
+      </div>
+    </section>
+
+    <section class="slide" hidden>
+      <div class="content process">
+        <p class="transition">↓ LLMによる実行</p>
+        <p class="node">LLMがユーザーシナリオに沿って成果物を操作し、<br>決まった書式で証跡を残す</p>
+      </div>
+    </section>
+
+    <section class="slide" hidden>
+      <div class="content process">
+        <p class="transition">↓ LLMによる実行</p>
+        <p class="node">LLMがユーザーシナリオに沿って成果物を操作し、<br>決まった書式で証跡を残す</p>
+        <p class="transition">↓ Jevに送信</p>
+        <p class="node">Jevが評価軸と証跡をもとに成果物を採点</p>
+      </div>
+    </section>
+
+    <section class="slide" hidden>
+      <div class="content process">
+        <p class="node">得点をもとに完成かどうかを判断</p>
+        <p class="transition">↓</p>
+        <p class="node">必要に応じて次の要件定義へフィードバック</p>
+      </div>
+    </section>
+
+    <section class="slide" hidden>
+      <div class="content center stack">
+        <p class="accent" aria-hidden="true">↻</p>
+        <h2 class="headline">次の開発ループが<br><span class="accent">自動で回る</span></h2>
+      </div>
+    </section>
+
+    <section class="slide" hidden>
+      <h2 class="content center display">🤩 <span class="accent">Happy!!</span></h2>
+    </section>
+
+    <aside class="model-list" aria-label="モデル一覧">
+      <ul>
+        <li>Astra - Carbon</li>
+        <li>Sol - Neon</li>
+        <li>Terra - Hydrogen - Sonnet</li>
+        <li>Luna</li>
+      </ul>
+    </aside>
+  </main>
+  <output class="position" id="position" aria-label="スライド番号"></output>
+
+  <script>
+    const presentation = document.querySelector("#presentation");
+    const slides = presentation.querySelectorAll(".slide");
+    const position = document.querySelector("#position");
+    const chapters = [[5, "自己紹介と発表テーマ"], [11, "個人開発"], [20, "開発フロー"], [23, "評価の課題"], [32, "Jev による評価の自動化"]];
+    slides.forEach((slide, i) => {
+      slide.dataset.chapter = chapters.find(([end]) => i < end)[1];
+    });
+    let currentSlide = 0;
+
+    function updatePosition() {
+      document.body.style.setProperty("--progress", ((currentSlide + 1) / slides.length * 100) + "%");
+      position.value = `${currentSlide + 1} / ${slides.length}`;
+    }
+
+    function moveSlide(direction) {
+      const nextSlide = currentSlide + direction;
+      if (nextSlide < 0 || nextSlide >= slides.length) return;
+
+      slides[currentSlide].hidden = true;
+      slides[nextSlide].hidden = false;
+      currentSlide = nextSlide;
+      updatePosition();
+      window.scrollTo(0, 0);
+    }
+
+    document.addEventListener("keydown", (event) => {
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+
+      const direction = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+      if (typeof direction !== "number") return;
+
+      event.preventDefault();
+      if (!event.repeat) moveSlide(direction);
+    });
+
+    presentation.addEventListener("click", () => moveSlide(1));
+    updatePosition();
+  </script>
+</body>
+</html>

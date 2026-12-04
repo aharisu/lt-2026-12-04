@@ -1,0 +1,1799 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>成果物が受け入れ基準に達しているかを要件定義をもとに評価する仕組み · Carbon Edition</title>
+  <style>
+    :root {
+      --font-sans: "Inter", "Hiragino Kaku Gothic ProN", "Hiragino Sans", "BIZ UDPGothic", "Noto Sans JP", "Yu Gothic UI", system-ui, sans-serif;
+      --font-mono: "JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", ui-monospace, monospace;
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+      color-scheme: light dark;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+      background: #0b101d;
+      overflow-x: hidden;
+    }
+
+    h1, h2, h3, p, ul, ol, dl, dd, figure, pre, blockquote {
+      margin: 0;
+    }
+
+    /* Progress bar at top edge */
+    .progress-track {
+      position: fixed;
+      inset: 0 0 auto 0;
+      height: 3px;
+      z-index: 40;
+      background: rgba(128, 140, 165, 0.16);
+      pointer-events: none;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: var(--progress, 3.125%);
+      background: var(--hud-accent, #6ea8fe);
+      transition: width 220ms var(--ease-out), background-color 220ms ease;
+    }
+
+    /* Base Slide Layout */
+    #presentation {
+      position: relative;
+      min-height: 100vh;
+      min-height: 100svh;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .slide {
+      /* Default Theme: Crisp Architectural White (Slides 12–32) */
+      --bg: #f9fbff;
+      --surface: #ffffff;
+      --surface-alt: #f1f5fc;
+      --ink: #0f172a;
+      --ink-soft: #334155;
+      --muted: #5b6b84;
+      --line: #dce4f2;
+      --line-strong: #c2d0e6;
+      --accent: #1d4ed8;
+      --accent-soft: rgba(29, 78, 216, 0.09);
+      --accent-border: rgba(29, 78, 216, 0.28);
+      --human: #0f172a;
+      --human-soft: rgba(15, 23, 42, 0.08);
+      --jev: #d6339c;
+      --jev-soft: rgba(214, 51, 156, 0.1);
+      --jev-border: rgba(214, 51, 156, 0.34);
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 20px rgba(15, 23, 42, 0.04);
+      --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.05), 0 18px 40px rgba(15, 23, 42, 0.06);
+
+      position: relative;
+      display: grid;
+      place-items: center;
+      min-height: 100vh;
+      min-height: 100svh;
+      padding: clamp(1.5rem, 5vmin, 4rem) clamp(1.5rem, 6.5vw, 7rem);
+      padding-bottom: max(3.2rem, 5.5vmin);
+      color: var(--ink);
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(circle at 85% 12%, rgba(29, 78, 216, 0.045), transparent 42%),
+        linear-gradient(to right, rgba(15, 23, 42, 0.024) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(15, 23, 42, 0.024) 1px, transparent 1px);
+      background-size: 100% 100%, 48px 48px, 48px 48px;
+      overflow: hidden;
+    }
+
+    .slide[hidden] {
+      display: none !important;
+    }
+
+    /* Act I: Deep Carbon Dark Theme (Slides 1–5) */
+    .slide.dark {
+      --bg: #0b101d;
+      --surface: rgba(22, 31, 53, 0.78);
+      --surface-alt: rgba(30, 42, 70, 0.6);
+      --ink: #f4f7ff;
+      --ink-soft: #d5dff2;
+      --muted: #93a4c3;
+      --line: rgba(148, 169, 209, 0.18);
+      --line-strong: rgba(148, 169, 209, 0.34);
+      --accent: #7aa7ff;
+      --accent-soft: rgba(122, 167, 255, 0.14);
+      --accent-border: rgba(122, 167, 255, 0.38);
+      --shadow-sm: 0 8px 30px rgba(0, 0, 0, 0.32);
+      --shadow-md: 0 16px 48px rgba(0, 0, 0, 0.45);
+
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(circle at 18% 20%, rgba(76, 125, 255, 0.16), transparent 45%),
+        radial-gradient(circle at 82% 80%, rgba(56, 189, 248, 0.09), transparent 42%),
+        linear-gradient(to right, rgba(148, 169, 209, 0.05) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148, 169, 209, 0.05) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 52px 52px, 52px 52px;
+    }
+
+    /* Act II: Craft Workshop Sand Theme (#e7d1a8 family, Slides 6–11) */
+    .slide.sand {
+      --bg: #e7d1a8;
+      --surface: rgba(252, 244, 228, 0.74);
+      --surface-alt: rgba(224, 198, 152, 0.45);
+      --ink: #23190f;
+      --ink-soft: #3d2d1d;
+      --muted: #644d34;
+      --line: rgba(92, 66, 38, 0.18);
+      --line-strong: rgba(92, 66, 38, 0.34);
+      --accent: #9a3b16;
+      --accent-soft: rgba(154, 59, 22, 0.11);
+      --accent-border: rgba(154, 59, 22, 0.34);
+      --shadow-sm: 0 2px 10px rgba(58, 38, 16, 0.06);
+      --shadow-md: 0 10px 28px rgba(58, 38, 16, 0.09);
+
+      background-color: #e7d1a8;
+      background-image:
+        radial-gradient(circle at 85% 18%, rgba(255, 247, 232, 0.55), transparent 46%),
+        radial-gradient(circle at 12% 88%, rgba(176, 134, 74, 0.2), transparent 45%),
+        linear-gradient(to right, rgba(92, 66, 38, 0.045) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(92, 66, 38, 0.045) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 44px 44px, 44px 44px;
+    }
+
+    /* Subtle slide transition */
+    @keyframes slideReveal {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes itemPop {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    body.has-interacted .slide:not([hidden]) .animate-in {
+      animation: slideReveal 200ms var(--ease-out) both;
+    }
+
+    body.has-interacted .slide:not([hidden]) .step-new {
+      animation: itemPop 220ms var(--ease-out) both;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .slide:not([hidden]) .animate-in,
+      .slide:not([hidden]) .step-new,
+      .progress-fill {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
+
+    /* Core Content Container */
+    .content {
+      position: relative;
+      z-index: 2;
+      width: min(100%, 68rem);
+      font-size: clamp(1.15rem, min(2.6vw, 4.8vh), 2.35rem);
+      line-height: 1.55;
+      line-break: strict;
+      word-break: auto-phrase;
+      overflow-wrap: anywhere;
+    }
+
+    .center {
+      text-align: center;
+      justify-items: center;
+    }
+
+    .stack {
+      display: grid;
+      gap: 0.65em;
+    }
+
+    /* Typography Hierarchy */
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5em;
+      font-family: var(--font-mono);
+      font-size: clamp(0.72rem, min(1.15vw, 2.1vh), 0.95rem);
+      font-weight: 650;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+
+    .eyebrow::before {
+      content: "";
+      display: inline-block;
+      width: 0.55em;
+      height: 0.55em;
+      border-radius: 999px;
+      background: currentColor;
+    }
+
+    .display {
+      font-size: clamp(2.1rem, min(5.5vw, 9.8vh), 5.25rem);
+      font-weight: 820;
+      line-height: 1.22;
+      letter-spacing: -0.02em;
+      text-wrap: balance;
+    }
+
+    .headline {
+      font-size: clamp(1.65rem, min(4vw, 7.4vh), 3.75rem);
+      font-weight: 800;
+      line-height: 1.28;
+      letter-spacing: -0.015em;
+      text-wrap: balance;
+    }
+
+    .subhead {
+      font-size: clamp(1.2rem, min(2.5vw, 4.6vh), 2.2rem);
+      font-weight: 700;
+      line-height: 1.4;
+    }
+
+    .accent {
+      color: var(--accent);
+    }
+
+    .jev-accent {
+      color: var(--jev);
+    }
+
+    .nowrap {
+      white-space: nowrap;
+    }
+
+    .caption {
+      color: var(--muted);
+      font-size: 0.68em;
+      line-height: 1.5;
+    }
+
+    /* Decorative Watermark Ring for Act I */
+    .orbital-bg {
+      position: absolute;
+      width: min(68vmin, 36rem);
+      height: min(68vmin, 36rem);
+      border-radius: 50%;
+      border: 1px dashed rgba(122, 167, 255, 0.16);
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .orbital-bg::before {
+      content: "";
+      position: absolute;
+      inset: 14%;
+      border-radius: 50%;
+      border: 1px solid rgba(122, 167, 255, 0.1);
+    }
+
+    /* Slide 1: Profile Card */
+    .profile-card {
+      display: grid;
+      gap: clamp(1rem, 2.5vh, 1.8rem);
+      padding: clamp(1.5rem, 4vmin, 3rem) clamp(1.5rem, 4.5vmin, 3.5rem);
+      background: var(--surface);
+      border: 1px solid var(--line-strong);
+      border-left: 4px solid var(--accent);
+      border-radius: 18px;
+      box-shadow: var(--shadow-md);
+      backdrop-filter: blur(12px);
+      max-width: 50rem;
+    }
+
+    .profile-name-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 0.4em 0.75em;
+    }
+
+    .profile-handle {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.14em 0.6em;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: clamp(1rem, min(2.1vw, 3.8vh), 1.75rem);
+      font-weight: 600;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+    }
+
+    .profile-org {
+      display: flex;
+      align-items: center;
+      gap: 0.6em;
+      color: var(--ink-soft);
+      font-size: clamp(1.05rem, min(2vw, 3.6vh), 1.65rem);
+      font-weight: 600;
+      padding-top: 0.65em;
+      border-top: 1px solid var(--line);
+    }
+
+    /* Slide 3: Pill note */
+    .quip-pill {
+      display: inline-block;
+      margin-top: 0.35em;
+      padding: 0.32em 0.95em;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--line-strong);
+      color: var(--ink-soft);
+      font-size: 0.72em;
+      font-weight: 600;
+    }
+
+    /* Slide 4: Chapter Divider */
+    .chapter-divider {
+      display: grid;
+      justify-items: center;
+      gap: 0.55rem;
+    }
+
+    .chapter-rule {
+      width: 3.5rem;
+      height: 3px;
+      border-radius: 999px;
+      background: var(--accent);
+      margin-top: 0.35rem;
+    }
+
+    /* Slide 5: Core Thesis (3-part rhythm) */
+    .thesis-box {
+      display: grid;
+      justify-items: center;
+      gap: clamp(0.35rem, 1.4vh, 0.85rem);
+      padding: clamp(1.5rem, 4vmin, 3rem);
+      border-radius: 22px;
+      background: var(--surface);
+      border: 1px solid var(--line-strong);
+      box-shadow: var(--shadow-md);
+    }
+
+    .thesis-lead {
+      font-size: clamp(1.25rem, min(2.8vw, 5.2vh), 2.45rem);
+      font-weight: 700;
+      color: var(--ink-soft);
+    }
+
+    .thesis-particle {
+      display: inline-grid;
+      place-items: center;
+      width: 1.9em;
+      height: 1.9em;
+      border-radius: 50%;
+      font-size: clamp(0.95rem, min(1.7vw, 3vh), 1.35rem);
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+    }
+
+    /* Slides 6 & 7: Q&A Display */
+    .qa-stage {
+      display: grid;
+      justify-items: center;
+      gap: 0.45em;
+    }
+
+    .qa-badge {
+      display: inline-grid;
+      place-items: center;
+      width: 2.35em;
+      height: 2.35em;
+      border-radius: 16px;
+      font-family: var(--font-mono);
+      font-size: clamp(1.2rem, min(2.4vw, 4.5vh), 2rem);
+      font-weight: 800;
+      color: var(--accent);
+      background: var(--surface);
+      border: 2px solid var(--accent-border);
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* Slides 8–10: Progressive Build Stack (Top-anchored so items don't jump) */
+    .build-stage {
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      gap: clamp(0.65rem, 1.8vh, 1.15rem);
+      min-height: min(58vh, 27rem);
+      width: min(100%, 58rem);
+      margin-inline: auto;
+    }
+
+    .craft-item {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      align-items: start;
+      gap: 0.75em;
+      padding: clamp(0.85rem, 2.1vh, 1.35rem) clamp(1rem, 2.4vw, 1.65rem);
+      background: var(--surface);
+      border: 1px solid var(--line-strong);
+      border-radius: 14px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .craft-item.highlight {
+      border-color: var(--accent);
+      border-width: 2px;
+      background: rgba(255, 250, 240, 0.92);
+      box-shadow: var(--shadow-md);
+    }
+
+    .craft-num {
+      font-family: var(--font-mono);
+      font-size: 0.65em;
+      font-weight: 800;
+      padding: 0.22em 0.55em;
+      border-radius: 8px;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      margin-top: 0.12em;
+    }
+
+    .craft-title {
+      font-weight: 800;
+      font-size: clamp(1.2rem, min(2.6vw, 4.8vh), 2.2rem);
+      line-height: 1.35;
+    }
+
+    .craft-sub {
+      margin-top: 0.2em;
+      color: var(--muted);
+      font-size: clamp(0.88rem, min(1.65vw, 3vh), 1.3rem);
+      line-height: 1.45;
+    }
+
+    /* Slide 11: 2x2 Showcase Grid of Creations */
+    .creation-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: clamp(0.7rem, 1.8vh, 1.2rem);
+      list-style: none;
+      padding: 0;
+    }
+
+    .creation-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      gap: 0.5em;
+      padding: clamp(0.85rem, 2.1vh, 1.35rem) clamp(0.95rem, 2.2vw, 1.5rem);
+      background: var(--surface);
+      border: 1px solid var(--line-strong);
+      border-radius: 14px;
+      box-shadow: var(--shadow-sm);
+      font-size: clamp(1rem, min(1.95vw, 3.6vh), 1.55rem);
+      line-height: 1.45;
+    }
+
+    .creation-tag {
+      align-self: flex-start;
+      font-family: var(--font-mono);
+      font-size: 0.62em;
+      font-weight: 750;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 0.16em 0.55em;
+      border-radius: 6px;
+    }
+
+    .creation-card strong {
+      font-weight: 780;
+      color: var(--ink);
+    }
+
+    .creation-note {
+      font-size: 0.78em;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    /* Slides 13–18: Development Style Phase Layout */
+    .with-models {
+      padding-bottom: max(6.8rem, 11vh);
+    }
+
+    .phase-shell {
+      display: grid;
+      gap: clamp(0.8rem, 2.2vh, 1.5rem);
+      width: min(100%, 62rem);
+    }
+
+    .phase-track {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+      align-items: center;
+    }
+
+    .phase-step {
+      font-family: var(--font-mono);
+      font-size: clamp(0.66rem, min(1vw, 1.9vh), 0.82rem);
+      font-weight: 650;
+      padding: 0.24rem 0.6rem;
+      border-radius: 999px;
+      color: var(--muted);
+      background: var(--surface-alt);
+      border: 1px solid var(--line);
+    }
+
+    .phase-step.current {
+      color: #fff;
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .phase-step.done {
+      color: var(--accent);
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+    }
+
+    .phase-card {
+      display: grid;
+      gap: clamp(0.75rem, 2vh, 1.35rem);
+      padding: clamp(1.25rem, 3.2vmin, 2.35rem) clamp(1.35rem, 3.6vmin, 2.75rem);
+      background: var(--surface);
+      border: 1px solid var(--line-strong);
+      border-radius: 20px;
+      box-shadow: var(--shadow-md);
+    }
+
+    .actor-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .actor-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35em;
+      padding: 0.2em 0.7em;
+      border-radius: 999px;
+      font-size: clamp(0.9rem, min(1.65vw, 3vh), 1.3rem);
+      font-weight: 750;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+    }
+
+    .actor-chip.human {
+      color: #fff;
+      background: var(--human);
+      border-color: var(--human);
+    }
+
+    .actor-chip.tool {
+      color: #0f766e;
+      background: rgba(13, 148, 136, 0.1);
+      border-color: rgba(13, 148, 136, 0.32);
+    }
+
+    /* Ratio Meter */
+    .ratio-box {
+      display: grid;
+      gap: 0.45rem;
+      padding-top: 0.35rem;
+    }
+
+    .ratio-labels {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: clamp(0.92rem, min(1.6vw, 2.9vh), 1.25rem);
+      font-weight: 750;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .ratio-bar {
+      display: flex;
+      height: 0.7rem;
+      border-radius: 999px;
+      overflow: hidden;
+      background: var(--accent);
+      gap: 3px;
+    }
+
+    .ratio-human {
+      width: var(--human-pct, 0%);
+      background: var(--human);
+      border-radius: 999px 0 0 999px;
+    }
+
+    .ratio-ai-full {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5em;
+      align-self: start;
+      padding: 0.28em 0.85em;
+      border-radius: 10px;
+      font-size: clamp(0.95rem, min(1.7vw, 3.1vh), 1.35rem);
+      font-weight: 800;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+    }
+
+    /* Slide 15: Split Action Cards with + */
+    .plus-grid {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: stretch;
+      gap: 0.85rem;
+    }
+
+    .sub-panel {
+      display: grid;
+      align-content: start;
+      gap: 0.35rem;
+      padding: clamp(0.85rem, 2vh, 1.3rem);
+      border-radius: 14px;
+      background: var(--surface-alt);
+      border: 1px solid var(--line-strong);
+    }
+
+    .sub-panel dt {
+      font-size: 0.72em;
+      font-weight: 800;
+      color: var(--accent);
+      letter-spacing: 0.02em;
+    }
+
+    .sub-panel dd {
+      font-size: 0.84em;
+      font-weight: 650;
+      color: var(--ink);
+      line-height: 1.45;
+    }
+
+    .plus-connector {
+      align-self: center;
+      display: grid;
+      place-items: center;
+      width: 2rem;
+      height: 2rem;
+      border-radius: 50%;
+      font-family: var(--font-mono);
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+    }
+
+    /* Slide 19: Infinite Cycle Callout */
+    .loop-banner {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5em;
+      padding: 0.38em 0.95em;
+      border-radius: 12px;
+      background: var(--human);
+      color: #fff;
+      font-weight: 800;
+      font-size: 0.9em;
+      justify-self: start;
+    }
+
+    /* Slide 20: Waterfall + Return Loop Diagram */
+    .waterfall-layout {
+      display: grid;
+      gap: clamp(0.55rem, 1.4vh, 0.95rem);
+      width: min(100%, 66rem);
+    }
+
+    .waterfall-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 0.5rem 1rem;
+    }
+
+    .wf-legend {
+      display: flex;
+      gap: 0.85rem;
+      font-size: clamp(0.75rem, min(1.2vw, 2.2vh), 0.95rem);
+      font-weight: 700;
+    }
+
+    .wf-legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .wf-dot {
+      width: 0.65rem;
+      height: 0.65rem;
+      border-radius: 3px;
+    }
+
+    .wf-dot.human {
+      background: var(--human);
+    }
+
+    .wf-dot.ai {
+      background: var(--accent);
+    }
+
+    .waterfall-stage {
+      position: relative;
+      padding: clamp(0.75rem, 1.8vh, 1.25rem) clamp(0.85rem, 2vw, 1.5rem);
+      background: var(--surface);
+      border: 1px solid var(--line-strong);
+      border-radius: 18px;
+      box-shadow: var(--shadow-md);
+    }
+
+    .waterfall-list {
+      display: grid;
+      gap: clamp(0.26rem, 0.72vh, 0.46rem);
+      list-style: none;
+      padding: 0;
+    }
+
+    .wf-step {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      width: min(74%, 38rem);
+      margin-inline-start: calc(var(--step) * 4.2%);
+      padding: clamp(0.32rem, 0.82vh, 0.54rem) clamp(0.65rem, 1.3vw, 1rem);
+      border-radius: 10px;
+      font-size: clamp(0.82rem, min(1.45vw, 2.55vh), 1.12rem);
+      background: var(--surface-alt);
+      border: 1px solid var(--line-strong);
+      border-left: 4px solid var(--accent);
+    }
+
+    .wf-step.human-heavy {
+      background: rgba(15, 23, 42, 0.055);
+      border-color: rgba(15, 23, 42, 0.24);
+      border-left: 4px solid var(--human);
+    }
+
+    .wf-step-title {
+      display: flex;
+      align-items: center;
+      gap: 0.55em;
+      font-weight: 760;
+      color: var(--ink);
+    }
+
+    .wf-idx {
+      font-family: var(--font-mono);
+      font-size: 0.78em;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .wf-actor {
+      font-family: var(--font-mono);
+      font-size: 0.76em;
+      font-weight: 700;
+      padding: 0.12em 0.52em;
+      border-radius: 999px;
+      white-space: nowrap;
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .wf-step.human-heavy .wf-actor {
+      color: #fff;
+      background: var(--human);
+    }
+
+    .wf-feedback-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-top: clamp(0.45rem, 1.1vh, 0.75rem);
+      padding: 0.42rem 0.9rem;
+      border-radius: 10px;
+      background: rgba(29, 78, 216, 0.07);
+      border: 1px dashed var(--accent-border);
+      font-size: clamp(0.8rem, min(1.35vw, 2.4vh), 1.02rem);
+      font-weight: 750;
+      color: var(--accent);
+    }
+
+    /* Slide 21: Morning / Noon / Evening Schedule */
+    .day-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: clamp(0.75rem, 2vw, 1.35rem);
+    }
+
+    .day-card {
+      position: relative;
+      display: grid;
+      align-content: start;
+      gap: 0.5rem;
+      padding: clamp(1rem, 2.6vmin, 1.75rem);
+      background: var(--surface);
+      border: 1px solid var(--line-strong);
+      border-top: 4px solid var(--human);
+      border-radius: 16px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .day-time {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4em;
+      font-size: 0.78em;
+      font-weight: 800;
+      color: var(--accent);
+    }
+
+    .day-task {
+      font-size: 0.92em;
+      font-weight: 760;
+      line-height: 1.45;
+      color: var(--ink);
+    }
+
+    .thinking-pause {
+      font-size: clamp(1.5rem, min(3.2vw, 6vh), 2.75rem);
+      font-weight: 750;
+      letter-spacing: 0.12em;
+      color: var(--muted);
+      text-align: center;
+      margin-top: 0.25em;
+    }
+
+    /* Slide 24: TypeSafe AI / Jev Hero */
+    .jev-hero {
+      display: grid;
+      justify-items: center;
+      gap: clamp(0.75rem, 2vh, 1.35rem);
+      padding: clamp(1.75rem, 4.5vmin, 3.25rem) clamp(2rem, 6vmin, 4.5rem);
+      background: var(--surface);
+      border: 1px solid var(--jev-border);
+      border-radius: 26px;
+      box-shadow: 0 12px 42px rgba(214, 51, 156, 0.1);
+    }
+
+    .typesafe-lockup {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.65rem;
+      padding: 0.4rem 1rem 0.4rem 0.5rem;
+      border-radius: 999px;
+      background: rgba(214, 51, 156, 0.07);
+      border: 1px solid var(--jev-border);
+      font-family: var(--font-sans);
+      font-size: clamp(1rem, min(1.8vw, 3.4vh), 1.45rem);
+      font-weight: 800;
+      color: var(--ink);
+    }
+
+    .typesafe-lockup img {
+      width: 2.1em;
+      height: 2.1em;
+      border-radius: 50%;
+      display: block;
+    }
+
+    /* Slide 25: Natural Language Spec Window */
+    .doc-window {
+      border-radius: 18px;
+      background: #0f172a;
+      color: #f8fafc;
+      border: 1px solid #1e293b;
+      box-shadow: var(--shadow-md);
+      overflow: hidden;
+    }
+
+    .doc-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.65rem 1.15rem;
+      background: #1e293b;
+      border-bottom: 1px solid #334155;
+      font-family: var(--font-mono);
+      font-size: 0.55em;
+      color: #94a3b8;
+    }
+
+    .doc-dots {
+      display: flex;
+      gap: 0.4rem;
+    }
+
+    .doc-dots span {
+      width: 0.65rem;
+      height: 0.65rem;
+      border-radius: 50%;
+      background: #475569;
+    }
+
+    .doc-pre {
+      padding: clamp(1.25rem, 3.2vmin, 2.25rem) clamp(1.35rem, 3.4vmin, 2.4rem);
+      white-space: pre-wrap;
+      font-family: var(--font-mono);
+      font-size: clamp(0.95rem, min(1.8vw, 3.5vh), 1.48rem);
+      line-height: 1.75;
+      color: #f1f5f9;
+    }
+
+    /* Slides 26–30: Jev Pipeline Stages (Top-anchored for rock-steady progressive reveal) */
+    .pipeline-stage {
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      align-items: center;
+      gap: clamp(0.35rem, 1.05vh, 0.65rem);
+      min-height: min(60vh, 28rem);
+      width: min(100%, 56rem);
+      margin-inline: auto;
+    }
+
+    .pipeline-stage.compact-center {
+      min-height: 0;
+      justify-content: center;
+    }
+
+    .pipe-node {
+      width: 100%;
+      padding: clamp(0.8rem, 2vh, 1.25rem) clamp(1.1rem, 2.5vw, 1.8rem);
+      border-radius: 15px;
+      background: var(--surface);
+      border: 1px solid var(--line-strong);
+      box-shadow: var(--shadow-sm);
+      text-align: center;
+      font-size: clamp(1.1rem, min(2.35vw, 4.3vh), 1.95rem);
+      font-weight: 760;
+      line-height: 1.4;
+      color: var(--ink);
+    }
+
+    .pipe-node.active {
+      border-color: var(--accent);
+      border-width: 2px;
+      background: #ffffff;
+      color: var(--accent);
+      box-shadow: var(--shadow-md);
+    }
+
+    .pipe-node.jev-node {
+      border-color: var(--jev);
+      border-width: 2px;
+      background: #ffffff;
+      color: var(--jev);
+      box-shadow: 0 8px 28px rgba(214, 51, 156, 0.12);
+    }
+
+    .pipe-node-note {
+      display: block;
+      margin-top: 0.2em;
+      font-size: 0.68em;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .pipe-arrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45em;
+      padding: 0.2em 0.85em;
+      border-radius: 999px;
+      background: var(--surface-alt);
+      border: 1px solid var(--line-strong);
+      font-size: clamp(0.84rem, min(1.55vw, 2.85vh), 1.2rem);
+      font-weight: 720;
+      color: var(--ink-soft);
+    }
+
+    .pipe-arrow.jev-arrow {
+      color: var(--jev);
+      background: var(--jev-soft);
+      border-color: var(--jev-border);
+    }
+
+    /* Slide 31 & 32: Finale Loop & Happy */
+    .auto-loop-ring {
+      display: inline-grid;
+      place-items: center;
+      width: 2.4em;
+      height: 2.4em;
+      border-radius: 50%;
+      font-size: clamp(1.5rem, min(3.2vw, 6vh), 2.6rem);
+      font-weight: 800;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 2px solid var(--accent-border);
+    }
+
+    .happy-card {
+      display: inline-grid;
+      justify-items: center;
+      gap: 0.35em;
+      padding: clamp(1.75rem, 5vmin, 3.5rem) clamp(2.5rem, 7vmin, 5.5rem);
+      border-radius: 28px;
+      background: var(--surface);
+      border: 2px solid var(--line-strong);
+      box-shadow: var(--shadow-md);
+    }
+
+    /* Right-Bottom Model List HUD (Slides 13–18 ONLY) */
+    .model-list {
+      display: none;
+      position: fixed;
+      right: clamp(1rem, 2.5vw, 2rem);
+      bottom: 2.35rem;
+      z-index: 30;
+      padding: 0.55rem 0.8rem;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(8px);
+      border: 1px solid #d5dfef;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+      color: #64748b;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      line-height: 1.48;
+      text-align: right;
+      pointer-events: none;
+    }
+
+    .model-list-title {
+      font-size: 0.62rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #94a3b8;
+      margin-bottom: 0.18rem;
+    }
+
+    .model-list ul {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .model-list li {
+      transition: color 160ms ease;
+    }
+
+    #presentation:has(.with-models:not([hidden])) .model-list {
+      display: block;
+    }
+
+    #presentation:has([data-tier="1"]:not([hidden])) .model-list li[data-tier-item="1"],
+    #presentation:has([data-tier="2"]:not([hidden])) .model-list li[data-tier-item="2"],
+    #presentation:has([data-tier="3"]:not([hidden])) .model-list li[data-tier-item="3"] {
+      color: #1d4ed8;
+      font-weight: 750;
+    }
+
+    /* Slide Counter Position Indicator */
+    .position {
+      position: fixed;
+      right: clamp(1rem, 2.5vw, 2rem);
+      bottom: 0.75rem;
+      z-index: 30;
+      padding: 0.18rem 0.55rem;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      font-weight: 650;
+      font-variant-numeric: tabular-nums;
+      color: #5b6b84;
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      backdrop-filter: blur(6px);
+      pointer-events: none;
+    }
+
+    body:has(.dark:not([hidden])) {
+      --hud-accent: #7aa7ff;
+    }
+
+    body:has(.sand:not([hidden])) {
+      --hud-accent: #9a3b16;
+    }
+
+    body:has(.slide:not(.dark):not(.sand):not([hidden])) {
+      --hud-accent: #1d4ed8;
+    }
+
+    #presentation:has(.dark:not([hidden])) + .position {
+      color: #cbd5e1;
+      background: rgba(15, 23, 42, 0.68);
+      border-color: rgba(148, 169, 209, 0.22);
+    }
+
+    #presentation:has(.sand:not([hidden])) + .position {
+      color: #4b3620;
+      background: rgba(252, 244, 228, 0.72);
+      border-color: rgba(92, 66, 38, 0.2);
+    }
+
+    /* Responsive adjustments for smaller viewports */
+    @media (max-width: 48rem) {
+      .creation-grid,
+      .day-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .plus-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .plus-connector {
+        justify-self: center;
+      }
+
+      .wf-step {
+        width: 92%;
+        margin-inline-start: calc(var(--step) * 1.3%);
+      }
+
+      .build-stage,
+      .pipeline-stage {
+        min-height: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="progress-track" aria-hidden="true">
+    <div class="progress-fill" id="progress-fill"></div>
+  </div>
+
+  <main id="presentation">
+    <!-- Slide 1: 自己紹介 -->
+    <section class="slide dark">
+      <div class="orbital-bg" aria-hidden="true"></div>
+      <div class="content animate-in">
+        <header class="profile-card">
+          <span class="eyebrow">自己紹介</span>
+          <div class="profile-name-row">
+            <h1 class="display">塚本大祐</h1>
+            <span class="profile-handle">aharisu</span>
+          </div>
+          <p class="profile-org">株式会社セキュアサイクル</p>
+        </header>
+      </div>
+    </section>
+
+    <!-- Slide 2: 趣味は車輪の再発明 -->
+    <section class="slide dark" hidden>
+      <div class="orbital-bg" aria-hidden="true"></div>
+      <div class="content center animate-in">
+        <h2 class="display">趣味は<span class="accent">車輪の再発明</span></h2>
+      </div>
+    </section>
+
+    <!-- Slide 3: 将来に不安のないエンジニアです -->
+    <section class="slide dark" hidden>
+      <div class="content center stack animate-in">
+        <h2 class="headline">将来に不安のないエンジニアです</h2>
+        <p><span class="quip-pill">(ただ能天気なだけ🤪)</span></p>
+      </div>
+    </section>
+
+    <!-- Slide 4: 発表内容 -->
+    <section class="slide dark" hidden>
+      <div class="content center chapter-divider animate-in">
+        <span class="eyebrow">Topic</span>
+        <h2 class="display">発表内容</h2>
+        <div class="chapter-rule" aria-hidden="true"></div>
+      </div>
+    </section>
+
+    <!-- Slide 5: 成果物が受け入れ基準に達しているかを要件定義をもとに評価する仕組み -->
+    <section class="slide dark" hidden>
+      <div class="content center animate-in">
+        <div class="thesis-box">
+          <p class="thesis-lead">成果物が受け入れ基準に達しているか</p>
+          <span class="thesis-particle">を</span>
+          <h2 class="headline accent">要件定義をもとに評価する仕組み</h2>
+        </div>
+      </div>
+    </section>
+
+    <!-- Slide 6: Q. もの作ってますか？ (#e7d1a8 系統開始) -->
+    <section class="slide sand" hidden>
+      <div class="content center qa-stage animate-in">
+        <span class="qa-badge">Q.</span>
+        <h2 class="display">もの作ってますか？</h2>
+      </div>
+    </section>
+
+    <!-- Slide 7: A. 私は作ってます -->
+    <section class="slide sand" hidden>
+      <div class="content center qa-stage animate-in">
+        <span class="qa-badge">A.</span>
+        <h2 class="display">私は作ってます</h2>
+      </div>
+    </section>
+
+    <!-- Slide 8: プロジェクト管理ツール (Build 1/3) -->
+    <section class="slide sand" hidden>
+      <div class="content">
+        <div class="build-stage">
+          <div class="craft-item step-new">
+            <span class="craft-num">01</span>
+            <div>
+              <p class="craft-title">プロジェクト管理ツール</p>
+              <p class="craft-sub">昔でいうRedmineやモダンなLinearやGitHub Projectsのようなもの</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Slide 9: + TODO管理ツール (Build 2/3) -->
+    <section class="slide sand" hidden>
+      <div class="content">
+        <div class="build-stage">
+          <div class="craft-item">
+            <span class="craft-num">01</span>
+            <div>
+              <p class="craft-title">プロジェクト管理ツール</p>
+            </div>
+          </div>
+          <div class="craft-item step-new">
+            <span class="craft-num">02</span>
+            <div>
+              <p class="craft-title">TODO管理ツール</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Slide 10: + オレオレエージェント開発フロー (Build 3/3) -->
+    <section class="slide sand" hidden>
+      <div class="content">
+        <div class="build-stage">
+          <div class="craft-item">
+            <span class="craft-num">01</span>
+            <div>
+              <p class="craft-title">プロジェクト管理ツール</p>
+            </div>
+          </div>
+          <div class="craft-item">
+            <span class="craft-num">02</span>
+            <div>
+              <p class="craft-title">TODO管理ツール</p>
+            </div>
+          </div>
+          <div class="craft-item highlight step-new">
+            <span class="craft-num">03</span>
+            <div>
+              <p class="craft-title accent">オレオレエージェント開発フロー</p>
+              <p class="craft-sub">上記二つをツールとして活用する開発基盤</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Slide 11: その他の自作ツール群 -->
+    <section class="slide sand" hidden>
+      <div class="content animate-in">
+        <ul class="creation-grid">
+          <li class="creation-card">
+            <span class="creation-tag">Data Crawler</span>
+            <strong>ローカルの地価をずっと監視して蓄積するツール</strong>
+          </li>
+          <li class="creation-card">
+            <span class="creation-tag">Personal AI</span>
+            <strong>私の個人情報を全て知っているパーソナルアシスタント</strong>
+          </li>
+          <li class="creation-card">
+            <span class="creation-tag">Esoteric Lang</span>
+            <strong>Jevが公開されたとき作成したプログラミング言語</strong>
+            <p class="creation-note">Bool値が0〜1の範囲で変化して if 文のすべてが確率的に分岐する</p>
+          </li>
+          <li class="creation-card">
+            <span class="creation-tag">Now Making 🍞</span>
+            <strong>パンレシピ記録ツール（今作ってる）</strong>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- Slide 12: 最近の開発スタイル (ここから白系背景) -->
+    <section class="slide" hidden>
+      <div class="content center chapter-divider animate-in">
+        <span class="eyebrow">Workflow</span>
+        <h2 class="display">最近の開発スタイル</h2>
+        <div class="chapter-rule" aria-hidden="true"></div>
+      </div>
+    </section>
+
+    <!-- Slide 13: 要件定義 (モデルリスト表示開始) -->
+    <section class="slide with-models" data-tier="1" hidden>
+      <div class="content phase-shell animate-in">
+        <div class="phase-track" aria-hidden="true">
+          <span class="phase-step current">01 要件定義</span>
+          <span class="phase-step">02 基本設計</span>
+          <span class="phase-step">03 起票・テスト</span>
+          <span class="phase-step">04 フロー管理</span>
+          <span class="phase-step">05 詳細設計・実装</span>
+          <span class="phase-step">06 レビュー・マージ</span>
+        </div>
+        <div class="phase-card">
+          <h2 class="headline">三者間協議で<span class="accent">要件定義</span></h2>
+          <div class="actor-row">
+            <span class="actor-chip">Astra</span>
+            <span class="actor-chip">Carbon</span>
+            <span class="actor-chip human">私</span>
+          </div>
+          <div class="ratio-box" style="--human-pct: 80%">
+            <div class="ratio-labels">
+              <span>人間 8割</span>
+              <span class="accent">AI 2割</span>
+            </div>
+            <div class="ratio-bar" aria-hidden="true">
+              <div class="ratio-human"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Slide 14: 基本設計 -->
+    <section class="slide with-models" data-tier="2" hidden>
+      <div class="content phase-shell animate-in">
+        <div class="phase-track" aria-hidden="true">
+          <span class="phase-step done">01 要件定義</span>
+          <span class="phase-step current">02 基本設計</span>
+          <span class="phase-step">03 起票・テスト</span>
+          <span class="phase-step">04 フロー管理</span>
+          <span class="phase-step">05 詳細設計・実装</span>
+          <span class="phase-step">06 レビュー・マージ</span>
+        </div>
+        <div class="phase-card">
+          <h2 class="headline">三者間協議で<span class="accent">基本設計</span></h2>
+          <div class="actor-row">
+            <span class="actor-chip">Sol</span>
+            <span class="actor-chip">Neon</span>
+            <span class="actor-chip human">私</span>
+          </div>
+          <div class="ratio-box" style="--human-pct: 20%">
+            <div class="ratio-labels">
+              <span>人間 2割</span>
+              <span class="accent">AI 8割</span>
+            </div>
+            <div class="ratio-bar" aria-hidden="true">
+              <div class="ratio-human"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Slide 15: チケット起票 + テスト作成 -->
+    <section class="slide with-models" data-tier="2" hidden>
+      <div class="content phase-shell animate-in">
+        <div class="phase-track" aria-hidden="true">
+          <span class="phase-step done">01 要件定義</span>
+          <span class="phase-step done">02 基本設計</span>
+          <span class="phase-step current">03 起票・テスト</span>
+          <span class="phase-step">04 フロー管理</span>
+          <span class="phase-step">05 詳細設計・実装</span>
+          <span class="phase-step">06 レビュー・マージ</span>
+        </div>
+        <div class="phase-card">
+          <div class="actor-row">
+            <span class="actor-chip">Sol</span>
+            <span class="actor-chip">Neon</span>
+            <span class="caption">が実装フェーズの準備を担当</span>
+          </div>
+          <dl class="plus-grid">
+            <div class="sub-panel">
+              <dt>TICKET CREATION</dt>
+              <dd>自作<span class="nowrap">プロジェクト管理システム</span>に<span class="nowrap">チケット起票（Epic / Task）</span></dd>
+            </div>
+            <div class="plus-connector" aria-hidden="true">+</div>
+            <div class="sub-panel">
+              <dt>DESIGN CONTRACT</dt>
+              <dd>実装フェーズのための<span class="nowrap">設計契約</span>として<span class="nowrap">テストを作成</span></dd>
+            </div>
+          </dl>
+        </div>
+      </div>
+    </section>
+
+    <!-- Slide 16: Hydrogen によるエージェントフロー管理 -->
+    <section class="slide with-models" data-tier="3" hidden>
+      <div class="content phase-shell animate-in">
+        <div class="phase-track" aria-hidden="true">
+          <span class="phase-step done">01 要件定義</span>
+          <span class="phase-step done">02 基本設計</span>
+          <span class="phase-step done">03 起票・テスト</span>
+          <span class="phase-step current">04 フロー管理</span>
+          <span class="phase-step">05 詳細設計・実装</span>
+          <span class="phase-step">06 レビュー・マージ</span>
+        </div>
+        <div class="phase-card">
+          <h2 class="headline">エージェントフローを起動して<br><span class="accent">監視・管理、進捗を追跡</span></h2>
+          <div class="actor-row">
+            <span class="actor-chip">Hydrogen</span>
+            <span class="actor-chip tool">ハーネスとなるツール群</span>
+          </div>
+          <p class="caption">※広い意味のハーネスとなるツール群と、それを扱うAI管理者</p>
+          <span class="ratio-ai-full">AI 10割 ＋ ツール群</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Slide 17: Terra / Sonnet による詳細設計・実装 -->
+    <section class="slide with-models" data-tier="3" hidden>
+      <div class="content phase-shell animate-in">
+        <div class="phase-track" aria-hidden="true">
+          <span class="phase-step done">01 要件定義</span>
+          <span class="phase-step done">02 基本設計</span>
+          <span class="phase-step done">03 起票・テスト</span>
+          <span class="phase-step done">04 フロー管理</span>
+          <span class="phase-step current">05 詳細設計・実装</span>
+          <span class="phase-step">06 レビュー・マージ</span>
+        </div>
+        <div class="phase-card">
+          <h2 class="headline">エージェントフローの中で<br><span class="accent">詳細設計・実装</span></h2>
+          <div class="actor-row">
+            <span class="actor-chip">Terra</span>
+            <span class="actor-chip">Sonnet</span>
+          </div>
+          <span class="ratio-ai-full">AI 10割</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Slide 18: レビュー、マージなど実装以外 (モデルリストここまで) -->
+    <section class="slide with-models" data-tier="3" hidden>
+      <div class="content phase-shell animate-in">
+        <div class="phase-track" aria-hidden="true">
+          <span class="phase-step done">01 要件定義</span>
+          <span class="phase-step done">02 基本設計</span>
+          <span class="phase-step done">03 起票・テスト</span>
+          <span class="phase-step done">04 フロー管理</span>
+          <span class="phase-step done">05 詳細設計・実装</span>
+          <span class="phase-step current">06 レビュー・マージ</span>
+        </div>
+        <div class="phase-card">
+          <h2 class="headline">レビュー、マージなど実装以外の作業は<br><span class="accent">全て Hydrogen が担当</span></h2>
+          <div class="actor-row">
+            <span class="actor-chip">Hydrogen</span>
+          </div>
+          <span class="ratio-ai-full">AI 10割</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Slide 19: 成果物を使ってみて次の要件定義をするサイクル -->
+    <section class="slide" hidden>
+      <div class="content phase-shell animate-in">
+        <div class="phase-card">
+          <span class="eyebrow">Feedback Cycle</span>
+          <h2 class="headline">全ての Epic / Task が消化されたら</h2>
+          <p class="subhead">私が成果物を使ってみて、<br>もう一度次の要件定義をする</p>
+          <p class="loop-banner">↻ このサイクルを一生まわす</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Slide 20: ウォーターフォールの図 -->
+    <section class="slide" hidden>
+      <figure class="content waterfall-layout animate-in">
+        <div class="waterfall-header">
+          <figcaption class="headline" style="font-size: clamp(1.35rem, min(3vw, 5.2vh), 2.5rem);">これまでの開発フロー（ウォーターフォール）</figcaption>
+          <div class="wf-legend" aria-label="担当比率の凡例">
+            <span class="wf-legend-item"><span class="wf-dot human"></span>自分が主導する工程</span>
+            <span class="wf-legend-item"><span class="wf-dot ai"></span>AI中心・AI完遂の工程</span>
+          </div>
+        </div>
+        <div class="waterfall-stage">
+          <ol class="waterfall-list">
+            <li class="wf-step human-heavy" style="--step: 0">
+              <span class="wf-step-title"><span class="wf-idx">01</span>要件定義</span>
+              <span class="wf-actor">私 8割 · Astra / Carbon</span>
+            </li>
+            <li class="wf-step" style="--step: 1">
+              <span class="wf-step-title"><span class="wf-idx">02</span>基本設計</span>
+              <span class="wf-actor">Sol / Neon 8割 · 私 2割</span>
+            </li>
+            <li class="wf-step" style="--step: 2">
+              <span class="wf-step-title"><span class="wf-idx">03</span>チケット起票・設計契約テスト作成</span>
+              <span class="wf-actor">Sol / Neon</span>
+            </li>
+            <li class="wf-step" style="--step: 3">
+              <span class="wf-step-title"><span class="wf-idx">04</span>エージェントフロー起動・監視・進捗追跡</span>
+              <span class="wf-actor">Hydrogen + ツール群 (AI 10割)</span>
+            </li>
+            <li class="wf-step" style="--step: 4">
+              <span class="wf-step-title"><span class="wf-idx">05</span>詳細設計・実装</span>
+              <span class="wf-actor">Terra / Sonnet (AI 10割)</span>
+            </li>
+            <li class="wf-step" style="--step: 5">
+              <span class="wf-step-title"><span class="wf-idx">06</span>レビュー・マージなど実装以外の作業</span>
+              <span class="wf-actor">Hydrogen (AI 10割)</span>
+            </li>
+            <li class="wf-step human-heavy" style="--step: 6">
+              <span class="wf-step-title"><span class="wf-idx">07</span>成果物を使ってみて評価</span>
+              <span class="wf-actor">私（人間）</span>
+            </li>
+          </ol>
+          <div class="wf-feedback-bar">
+            <span>↺ 07 の評価結果をもとに、再び 01「次の要件定義」へ戻るループ</span>
+            <span>REPEAT FOREVER</span>
+          </div>
+        </div>
+      </figure>
+    </section>
+
+    <!-- Slide 21: 朝・昼・夕方のタイムライン -->
+    <section class="slide" hidden>
+      <div class="content stack animate-in">
+        <div class="day-grid">
+          <div class="day-card">
+            <span class="day-time">🌅 朝</span>
+            <p class="day-task">要件定義して</p>
+          </div>
+          <div class="day-card">
+            <span class="day-time">☀️ 昼</span>
+            <p class="day-task">成果物を評価して<br>次の要件定義</p>
+          </div>
+          <div class="day-card">
+            <span class="day-time">🌇 夕方</span>
+            <p class="day-task">また成果物を評価して<br>次の要件定義</p>
+          </div>
+        </div>
+        <p class="thinking-pause">………🤔</p>
+      </div>
+    </section>
+
+    <!-- Slide 22: 私、一生評価と要件定義してます🤯 -->
+    <section class="slide" hidden>
+      <div class="content center animate-in">
+        <h2 class="display">私、一生<br><span class="accent">評価と要件定義</span>してます🤯</h2>
+      </div>
+    </section>
+
+    <!-- Slide 23: 少なくとも評価は自動化したいよね……🤖 -->
+    <section class="slide" hidden>
+      <div class="content center animate-in">
+        <h2 class="headline">少なくとも<span class="accent">評価は自動化</span>したいよね……🤖</h2>
+      </div>
+    </section>
+
+    <!-- Slide 24: Jevを使おう (TypeSafe AI ロゴ) -->
+    <section class="slide" hidden>
+      <div class="content center animate-in">
+        <div class="jev-hero">
+          <div class="typesafe-lockup">
+            <img src="./assets/typesafe-ai.png" alt="TypeSafe AI ロゴ" width="84" height="84">
+            <span>TypeSafe AI</span>
+          </div>
+          <h2 class="display"><span class="jev-accent">Jev</span>を使おう</h2>
+        </div>
+      </div>
+    </section>
+
+    <!-- Slide 25: 自然言語の要件定義書 -->
+    <section class="slide" hidden>
+      <div class="content stack animate-in">
+        <h2 class="headline">自然言語の要件定義書</h2>
+        <div class="doc-window">
+          <div class="doc-bar" aria-hidden="true">
+            <div class="doc-dots"><span></span><span></span><span></span></div>
+            <span>requirements.txt</span>
+          </div>
+          <pre class="doc-pre"><code>なんかズバッと使えて、がががーという感じに動いて、スパンと終わる感じで
+ﾖﾛｼｸ😁</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- Slide 26: 要件定義評価ソースコードの生成 (Pipeline Part 1 - Step 1) -->
+    <section class="slide" hidden>
+      <div class="content">
+        <div class="pipeline-stage">
+          <div class="pipe-node">自然言語の要件定義書</div>
+          <div class="pipe-arrow step-new">↓ LLMが生成（ソースコードを生成するのと同じ要領）</div>
+          <div class="pipe-node active step-new">要件定義評価ソースコード</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Slide 27: コンパイルして評価軸とユーザーシナリオを生成 (Pipeline Part 1 - Step 2) -->
+    <section class="slide" hidden>
+      <div class="content">
+        <div class="pipeline-stage">
+          <div class="pipe-node">自然言語の要件定義書</div>
+          <div class="pipe-arrow">↓ LLMが生成（ソースコードを生成するのと同じ要領）</div>
+          <div class="pipe-node">要件定義評価ソースコード</div>
+          <div class="pipe-arrow step-new">↓ コンパイル</div>
+          <div class="pipe-node active step-new">評価軸と評価のためのユーザーシナリオを生成</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Slide 28: LLMによる実行で証跡を残す (Pipeline Part 2 - Step 1) -->
+    <section class="slide" hidden>
+      <div class="content">
+        <div class="pipeline-stage">
+          <div class="pipe-arrow step-new">↓ LLMによる実行</div>
+          <div class="pipe-node active step-new">
+            成果物をLLMがユーザーシナリオに基づいて操作して、証跡を残す
+            <span class="pipe-node-note">（決まった書式があります）</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Slide 29: Jevに送信して得点をつける (Pipeline Part 2 - Step 2) -->
+    <section class="slide" hidden>
+      <div class="content">
+        <div class="pipeline-stage">
+          <div class="pipe-arrow">↓ LLMによる実行</div>
+          <div class="pipe-node">
+            成果物をLLMがユーザーシナリオに基づいて操作して、証跡を残す
+            <span class="pipe-node-note">（決まった書式があります）</span>
+          </div>
+          <div class="pipe-arrow jev-arrow step-new">↓ Jevに送信</div>
+          <div class="pipe-node jev-node step-new">評価軸と証跡をもとに生成物に対して得点をつける</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Slide 30: 得られた得点で完成判断 → フィードバック -->
+    <section class="slide" hidden>
+      <div class="content">
+        <div class="pipeline-stage compact-center animate-in">
+          <div class="pipe-node">得られた得点で完成の判断を行う</div>
+          <div class="pipe-arrow">↓</div>
+          <div class="pipe-node active">必要に応じて次の要件定義へフィードバック</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Slide 31: 自動で次の開発ループが回る -->
+    <section class="slide" hidden>
+      <div class="content center stack animate-in">
+        <div class="auto-loop-ring" aria-hidden="true">↻</div>
+        <p class="caption" style="font-weight: 700;">↓</p>
+        <h2 class="display">自動で<span class="accent">次の開発ループ</span>が回る</h2>
+      </div>
+    </section>
+
+    <!-- Slide 32: 🤩 Happy!! -->
+    <section class="slide" hidden>
+      <div class="content center animate-in">
+        <div class="happy-card">
+          <h2 class="display">🤩 <span class="jev-accent">Happy!!</span></h2>
+        </div>
+      </div>
+    </section>
+
+    <!-- 右下のモデルリスト (Slides 13–18 のみ表示) -->
+    <aside class="model-list" aria-label="モデル一覧">
+      <div class="model-list-title">Models</div>
+      <ul>
+        <li data-tier-item="1">Astra - Carbon</li>
+        <li data-tier-item="2">Sol - Neon</li>
+        <li data-tier-item="3">Terra - Hydrogen - Sonnet</li>
+        <li data-tier-item="4">Luna</li>
+      </ul>
+    </aside>
+  </main>
+
+  <output class="position" id="position" aria-label="スライド番号"></output>
+
+  <script>
+    const presentation = document.querySelector("#presentation");
+    const slides = presentation.querySelectorAll(".slide");
+    const position = document.querySelector("#position");
+    const progressFill = document.querySelector("#progress-fill");
+    let currentSlide = 0;
+
+    function syncUI() {
+      position.value = `${currentSlide + 1} / ${slides.length}`;
+      const pct = ((currentSlide + 1) / slides.length) * 100;
+      progressFill.style.setProperty("--progress", `${pct}%`);
+    }
+
+    function goToSlide(index) {
+      if (index < 0 || index >= slides.length || index === currentSlide) return;
+      slides[currentSlide].hidden = true;
+      slides[index].hidden = false;
+      currentSlide = index;
+      syncUI();
+      window.scrollTo(0, 0);
+    }
+
+    function moveSlide(direction) {
+      document.body.classList.add("has-interacted");
+      goToSlide(currentSlide + direction);
+    }
+
+    document.addEventListener("keydown", (event) => {
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+
+      const keyMap = {
+        ArrowLeft: -1,
+        ArrowUp: -1,
+        PageUp: -1,
+        ArrowRight: 1,
+        ArrowDown: 1,
+        PageDown: 1,
+        " ": 1
+      };
+
+      if (event.key === "Home") {
+        event.preventDefault();
+        goToSlide(0);
+        return;
+      }
+
+      if (event.key === "End") {
+        event.preventDefault();
+        goToSlide(slides.length - 1);
+        return;
+      }
+
+      const direction = keyMap[event.key];
+      if (typeof direction !== "number") return;
+
+      event.preventDefault();
+      if (!event.repeat) moveSlide(direction);
+    });
+
+    presentation.addEventListener("click", () => moveSlide(1));
+
+    function applyHashSlide() {
+      const num = Number.parseInt(window.location.hash.slice(1), 10);
+      if (Number.isInteger(num) && num >= 1 && num <= slides.length) {
+        goToSlide(num - 1);
+      }
+    }
+
+    window.addEventListener("hashchange", applyHashSlide);
+    syncUI();
+    applyHashSlide();
+  </script>
+</body>
+</html>

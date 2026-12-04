@@ -6,502 +6,1504 @@
   <title>LT資料 · 成果物の評価を自動化する</title>
   <style>
     :root {
-      font-family: system-ui, "Hiragino Sans", "Yu Gothic", sans-serif;
-      background: #121a31;
+      --sans: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", "Meiryo", system-ui, sans-serif;
+      --mono: "JetBrains Mono", "Cascadia Code", "SFMono-Regular", Consolas, ui-monospace, monospace;
+      --ease: cubic-bezier(.2, .75, .2, 1);
+      font-family: var(--sans);
+      font-feature-settings: "palt";
+      background: #1d1b18;
     }
 
-    body, h1, h2, p, figure, pre, dl, dd {
-      margin: 0;
-    }
+    * { box-sizing: border-box; }
+    body, h1, h2, h3, p, figure, pre, ul, ol, dl, dd { margin: 0; }
+    ul, ol { padding: 0; list-style: none; }
+    body { overflow: hidden; -webkit-font-smoothing: antialiased; word-break: auto-phrase; line-break: strict; }
 
+    /* ───────── テーマ ───────── */
     .slide {
-      --ink: #192339;
-      --muted: #4f5d73;
-      --accent: #2748c6;
-      --line: #d6dce6;
-      box-sizing: border-box;
+      --bg: #fbfaf7;
+      --ink: #1d1b18;
+      --muted: #77716a;
+      --line: #e3ded4;
+      --accent: #c2410c;
+      --soft: #fbe9df;
+      --human: #d6ad6e;
+      position: fixed;
+      inset: 0;
       display: grid;
-      min-height: 100vh;
-      min-height: 100svh;
-      padding: clamp(1.25rem, 5.5vmin, 5rem) clamp(1.25rem, 7vw, 8rem);
-      padding-bottom: max(3rem, 5.5vmin);
       place-items: center;
+      background: var(--bg);
       color: var(--ink);
+      cursor: pointer;
+      user-select: none;
+    }
+    .slide[hidden] { display: none; }
+
+    .t-ink {
+      --bg: #1d1b18;
+      --ink: #f4efe6;
+      --muted: #9d958a;
+      --line: #3a3631;
+      --accent: #e7b36a;
+      --soft: #2b2824;
+    }
+    .t-sand {
+      --bg: #e7d1a8;
+      --ink: #2b2117;
+      --muted: #7a603f;
+      --line: #cfb485;
+      --accent: #9a3412;
+      --soft: #efdfc0;
+    }
+    .t-jev {
+      --accent: #b8288f;
+      --soft: #fbe6f4;
+    }
+
+    /* 16:9 のステージ。中の単位は cqw / cqh で揃える */
+    .stage {
+      position: relative;
+      width: min(100vw, 177.78vh);
+      aspect-ratio: 16 / 9;
+      container-type: size;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 8cqh 9cqw;
+    }
+
+    /* ───────── タイポグラフィ ───────── */
+    .eyebrow {
+      font: 600 1.15cqw/1 var(--mono);
+      letter-spacing: .18em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .display {
+      font-size: 6.4cqw;
+      font-weight: 800;
+      line-height: 1.22;
+      letter-spacing: .01em;
+    }
+    .headline {
+      font-size: 4.2cqw;
+      font-weight: 800;
+      line-height: 1.32;
+    }
+    .lead { font-size: 2.6cqw; font-weight: 600; line-height: 1.55; }
+    .body { font-size: 2.1cqw; line-height: 1.6; }
+    .note { font-size: 1.5cqw; color: var(--muted); line-height: 1.6; }
+    .accent { color: var(--accent); }
+    .muted { color: var(--muted); }
+    .center { text-align: center; align-items: center; }
+    .mark {
+      background: linear-gradient(transparent 62%, color-mix(in srgb, var(--accent) 26%, transparent) 62%);
+      padding-inline: .06em;
+    }
+
+    /* ───────── アニメーション ───────── */
+    .rise { animation: rise .7s var(--ease) both; animation-delay: var(--d, 0s); }
+    .fade { animation: fade .9s ease both; animation-delay: var(--d, 0s); }
+    @keyframes rise { from { opacity: 0; transform: translateY(2.2cqh); } }
+    @keyframes fade { from { opacity: 0; } }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; }
+    }
+
+    /* ───────── 1. 自己紹介 ───────── */
+    .intro { gap: 2.4cqh; }
+    .intro .name {
+      font-size: 7.6cqw;
+      font-weight: 800;
+      letter-spacing: .06em;
+      line-height: 1.1;
+    }
+    .intro .handle {
+      font: 500 2.6cqw/1 var(--mono);
+      color: var(--accent);
+    }
+    .intro .company {
+      margin-top: 4cqh;
+      padding-top: 3cqh;
+      border-top: 1px solid var(--line);
+      font-size: 2cqw;
+      color: var(--muted);
+      width: 38cqw;
+    }
+
+    /* ───────── 2. 車輪 ───────── */
+    .wheel {
+      position: absolute;
+      right: -9cqw;
+      top: 50%;
+      width: 62cqh;
+      margin-top: -31cqh;
+      color: var(--accent);
+      opacity: .22;
+      animation: spin 24s linear infinite;
+    }
+
+    /* ───────── Q & A ───────── */
+    .qa { flex-direction: row; align-items: center; justify-content: center; gap: 4cqw; }
+    .qa .letter {
+      font: 800 22cqh/1 var(--sans);
+      color: transparent;
+      -webkit-text-stroke: .35cqw var(--accent);
+    }
+
+    /* ───────── つくっているもの ───────── */
+    .things { display: grid; gap: 2.2cqh; }
+    .thing {
+      display: grid;
+      grid-template-columns: 6cqw 1fr;
+      align-items: baseline;
+      padding-bottom: 2.2cqh;
+      border-bottom: 1px solid var(--line);
+    }
+    .thing .no { font: 700 1.8cqw/1 var(--mono); color: var(--accent); }
+    .thing .title { font-size: 3.2cqw; font-weight: 800; line-height: 1.35; }
+    .thing .note { margin-top: .8cqh; }
+    .thing .uses {
+      display: inline-block;
+      margin-top: 1.2cqh;
+      padding: .5cqh 1.2cqw;
+      border-radius: 99px;
+      background: var(--soft);
+      font-size: 1.5cqw;
+      font-weight: 600;
+      color: var(--accent);
+    }
+
+    .grid4 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2.4cqw;
+    }
+    .tile {
+      padding: 3.2cqh 2.2cqw;
+      border-radius: 1.2cqw;
+      background: var(--soft);
+      display: grid;
+      align-content: start;
+      gap: 1.2cqh;
+    }
+    .tile:has(.now) { align-self: start; }
+    .tile .no { font: 700 1.4cqw/1 var(--mono); color: var(--accent); }
+    .tile .title { font-size: 2.3cqw; font-weight: 750; line-height: 1.45; }
+    .tile-code {
+      margin-top: .6cqh;
+      padding: 1.4cqh 1.2cqw;
+      border-radius: .6cqw;
+      background: #2b2117;
+      color: #f3e6cc;
+      font: 500 1.2cqw/1.5 var(--mono);
+      white-space: pre;
+      overflow: hidden;
+    }
+    .tile-code .kw { color: #f0b46a; font-weight: 700; }
+    .tile-code .st { color: #b9d98a; }
+    .tile-code .cm { color: #a08b6a; font-style: italic; }
+    .tile .now {
+      justify-self: start;
+      padding: .4cqh 1cqw;
+      border-radius: 99px;
+      background: var(--accent);
+      color: var(--bg);
+      font-size: 1.3cqw;
+      font-weight: 700;
+    }
+
+    /* ───────── 開発フェーズ ───────── */
+    .phase { padding-top: 14cqh; }
+    .phase .phases { position: absolute; left: 9cqw; right: 9cqw; top: 7cqh; }
+    .phases {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: .6cqw;
+    }
+    .phases li {
+      padding-top: 1.2cqh;
+      border-top: .35cqh solid var(--line);
+      font-size: 1.2cqw;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .phases li.done { border-top-color: color-mix(in srgb, var(--ink) 40%, transparent); }
+    .phases li.current { border-top-color: var(--accent); color: var(--ink); font-weight: 700; }
+
+    .who {
+      font-size: 6.4cqw;
+      font-weight: 800;
+      line-height: 1.15;
+      letter-spacing: .01em;
+    }
+    .who .sep { color: var(--line); font-weight: 300; margin-inline: .25em; }
+    .who .me { color: var(--accent); }
+    .what { margin-top: 2.4cqh; font-size: 2.6cqw; font-weight: 600; line-height: 1.5; }
+    .what strong { color: var(--accent); }
+    .phase .note { margin-top: 1.6cqh; }
+
+    .ratio { margin-top: 5cqh; display: flex; align-items: center; gap: 1.6cqw; }
+    .cells { display: flex; gap: .35cqw; }
+    .cells i {
+      width: 3cqw;
+      height: 3cqw;
+      border-radius: .5cqw;
+      background: var(--ink);
+      animation: rise .45s var(--ease) both;
+    }
+    .cells i.h { background: var(--human); }
+    .ratio .legend { font-size: 1.6cqw; font-weight: 700; line-height: 1.4; }
+    .ratio .legend .h { color: #a7742a; }
+    .ratio .plus {
+      padding: .8cqh 1.4cqw;
+      border: .2cqw dashed var(--accent);
+      border-radius: .6cqw;
+      color: var(--accent);
+      font-size: 1.6cqw;
+      font-weight: 700;
+    }
+
+    .pair { display: flex; align-items: stretch; gap: 1.6cqw; margin-top: 4cqh; }
+    .pair .card {
+      flex: 1;
+      padding: 2.8cqh 2cqw;
+      border: 1px solid var(--line);
+      border-radius: 1cqw;
       background: #fff;
     }
+    .pair .card .eyebrow { margin-bottom: 1.4cqh; color: var(--accent); }
+    .pair .card p:last-child { font-size: 2.1cqw; font-weight: 700; line-height: 1.5; }
+    .pair .op { align-self: center; font-size: 3cqw; font-weight: 300; color: var(--muted); }
 
-    .slide[hidden] {
-      display: none;
-    }
-
-    .dark {
-      --ink: #f7f9ff;
-      --muted: #bfcbe4;
-      --accent: #b3c5ff;
-      --line: #536484;
-      background: #121a31;
-    }
-
-    .content {
-      width: min(100%, 66rem);
-      font-size: clamp(1.25rem, min(3vw, 5.8vh), 3rem);
-      line-height: 1.55;
-      line-break: strict;
-      overflow-wrap: anywhere;
-    }
-
-    .center {
-      text-align: center;
-    }
-
-    .display, .headline {
-      font-size: clamp(2rem, min(5.7vw, 10vh), 5.75rem);
-      font-weight: 780;
-      line-height: 1.25;
-      text-wrap: balance;
-    }
-
-    .headline {
-      font-size: clamp(1.65rem, min(4.3vw, 8vh), 4.25rem);
-    }
-
-    .accent {
-      color: var(--accent);
-    }
-
-    .caption {
-      color: var(--muted);
-      font-size: 0.68em;
-    }
-
-    .stack > * + * {
-      margin-top: 0.6em;
-    }
-
-    .intro-header {
-      width: fit-content;
-      padding-inline-start: 0.65em;
-      border-inline-start: 0.12em solid var(--accent);
-    }
-
-    .intro-header h1 {
-      margin-block: 0.06em;
-    }
-
-    .intro-motto {
-      margin-top: clamp(1.75rem, 7vh, 5rem);
-      padding-top: 0.65em;
-      border-top: 1px solid var(--line);
-      text-align: center;
-      font-weight: 700;
-    }
-
-    .prompt {
-      display: grid;
-      justify-items: center;
-      gap: 0.28em;
-    }
-
-    .prompt-letter {
-      color: var(--accent);
-      font-weight: 700;
-    }
-
-    .ratio {
-      display: grid;
-      gap: 0.37em;
-      width: min(100%, 28rem);
-      margin-top: 0.75em;
-      font-size: 0.62em;
-    }
-
-    .ratio-labels {
-      display: flex;
-      justify-content: space-between;
-      gap: 0.5em;
-      font-weight: 700;
-    }
-
-    .ratio-bar {
-      height: 0.4em;
-      background: var(--accent);
-    }
-
-    .ratio-bar::before {
-      display: block;
-      width: var(--human);
-      height: 100%;
-      background: #273757;
-      content: "";
-    }
-
-    .cards {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 0.65em 1.2em;
-      margin-top: 0.65em;
-    }
-
-    .card {
-      padding-top: 0.5em;
-      border-top: 1px solid var(--line);
-      font-size: 0.82em;
-    }
-
-    .card dt {
-      color: var(--accent);
-      font-weight: 750;
-    }
-
-    .card dd {
-      margin-top: 0.25em;
-    }
-
-    .waterfall {
-      display: grid;
-      gap: 0.3em;
-      margin-block: 0.8em;
-      padding: 0;
-      list-style: none;
-      font-size: 0.58em;
-    }
-
-    .waterfall li {
-      box-sizing: border-box;
-      width: min(73%, 29em);
-      margin-inline-start: calc(var(--step) * 5.4%);
-      padding: 0.3em 0.65em;
-      border-inline-start: 0.15em solid var(--line);
-    }
-
-    .waterfall li:last-child {
-      border-inline-start-color: var(--accent);
-      color: var(--accent);
-      font-weight: 700;
-    }
-
-    .timeline {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-
-    .wordmark {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.45em;
-      font-weight: 700;
-    }
-
-    .wordmark img {
-      width: 1.45em;
-      height: 1.45em;
-    }
-
-    .wordmark + h2 {
-      margin-top: 0.35em;
-    }
-
-    .example {
-      padding: 0.35em 0.85em;
-      border-inline-start: 0.15em solid var(--line);
-      color: var(--muted);
-      white-space: pre-wrap;
-      font: 0.7em/1.65 ui-monospace, monospace;
-    }
-
-    .process {
-      display: grid;
-      gap: 0.24em;
-      width: min(100%, 52rem);
-      font-size: clamp(1.1rem, min(2.65vw, 5.4vh), 2.5rem);
-      text-align: center;
-    }
-
-    .node {
-      text-wrap: pretty;
-    }
-
-    .node:last-child {
-      color: var(--accent);
-      font-weight: 700;
-    }
-
-    .transition {
-      color: var(--muted);
-      font-size: 0.65em;
-      font-weight: 650;
-    }
-
-    .position {
+    .model-list {
       position: fixed;
-      inset: auto 1rem 0.75rem auto;
-      color: #4f5d73;
-      font-size: 0.8rem;
-      font-variant-numeric: tabular-nums;
+      right: 1.4rem;
+      bottom: 2.2rem;
+      z-index: 5;
+      display: none;
+      padding: .6rem .8rem;
+      border: 1px solid #e3ded4;
+      border-radius: .5rem;
+      background: rgba(255, 255, 255, .8);
+      backdrop-filter: blur(6px);
+      font: 500 .72rem/1.65 var(--mono);
+      color: #9d958a;
       pointer-events: none;
     }
+    .model-list.show { display: block; }
+    .model-list .label { font-size: .6rem; letter-spacing: .16em; color: #b5aea3; margin-bottom: .15rem; }
+    .model-list li span + span::before { content: " - "; color: #d0cabf; }
+    .model-list .on { color: #c2410c; font-weight: 800; }
 
-    #presentation:has(.dark:not([hidden])) + .position {
-      color: #bfcbe4;
+    /* ───────── ウォーターフォール図 ───────── */
+    .wf svg { width: 100%; height: auto; margin-top: 3cqh; overflow: visible; }
+    .wf .box rect { fill: #fff; stroke: #d8d2c6; stroke-width: 1.5; }
+    .wf .box.me rect { fill: #f3e4c6; stroke: #c99a52; }
+    .wf .box text.t { font-size: 23px; font-weight: 750; fill: #1d1b18; }
+    .wf .box text.o { font-size: 15px; fill: #77716a; font-family: var(--mono); }
+    .wf .box.me text.o { fill: #8a5a1c; font-weight: 700; }
+    .wf .edge { fill: none; stroke: #b9b2a6; stroke-width: 2; }
+    .wf .loop { fill: none; stroke: #c2410c; stroke-width: 2.5; stroke-dasharray: 7 7; animation: dash 1.2s linear infinite; }
+    .wf .loop-label { font-size: 20px; font-weight: 800; fill: #c2410c; }
+    .wf .box { animation: rise .55s var(--ease) both; }
+    @keyframes dash { to { stroke-dashoffset: -14; } }
+
+    /* ───────── 朝昼夕 ───────── */
+    .day { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2cqw; }
+    .day li {
+      padding: 3.2cqh 2cqw 3.6cqh;
+      border-radius: 1cqw;
+      background: #fff;
+      border: 1px solid var(--line);
+    }
+    .day .when { font-size: 1.6cqw; font-weight: 800; color: var(--accent); }
+    .day .task { margin-top: 1.6cqh; font-size: 2.1cqw; font-weight: 700; line-height: 1.55; }
+    .day .task small { display: block; font-size: 1.5cqw; font-weight: 500; color: var(--muted); }
+    .ponder { margin-top: 6cqh; font-size: 4.4cqw; text-align: center; color: var(--muted); letter-spacing: .1em; }
+
+    /* ───────── Jev ───────── */
+    .jev-hero { flex-direction: row; align-items: center; justify-content: center; gap: 5cqw; }
+    .jev-hero img {
+      width: 30cqh;
+      height: 30cqh;
+      border-radius: 50%;
+      box-shadow: 0 2.4cqh 6cqh -2cqh rgba(184, 40, 143, .45);
+    }
+    .jev-hero .by { font: 600 1.4cqw/1 var(--mono); letter-spacing: .14em; color: var(--muted); }
+    .jev-hero .display { margin-top: 1.6cqh; font-size: 7cqw; }
+
+    .doc {
+      margin-top: 4cqh;
+      border-radius: 1cqw;
+      background: #1d1b18;
+      color: #f4efe6;
+      overflow: hidden;
+      box-shadow: 0 3cqh 6cqh -3cqh rgba(0, 0, 0, .35);
+    }
+    .doc .bar {
+      display: flex;
+      align-items: center;
+      gap: .6cqw;
+      padding: 1.6cqh 1.6cqw;
+      background: #2b2824;
+      font: 1.2cqw/1 var(--mono);
+      color: #9d958a;
+    }
+    .doc .bar i { width: .9cqw; height: .9cqw; border-radius: 50%; background: #4a453f; }
+    .doc .bar span { margin-left: 1cqw; }
+    .doc pre {
+      padding: 4cqh 3cqw 4.6cqh;
+      font: 500 2.4cqw/1.75 var(--mono);
+      white-space: pre-wrap;
+    }
+    .doc .caret {
+      display: inline-block;
+      width: .55em;
+      height: 1.1em;
+      vertical-align: -.15em;
+      background: #e7b36a;
+      animation: blink 1s steps(1) infinite;
+    }
+    @keyframes blink { 50% { opacity: 0; } }
+
+    .flow { align-items: center; }
+    .flow .node {
+      position: relative;
+      width: 64cqw;
+      padding: 3.6cqh 7cqw 2.6cqh;
+      border: 1px solid var(--line);
+      border-radius: 1cqw;
+      background: #fff;
+      text-align: center;
+    }
+    .flow .node .eyebrow { position: absolute; left: 1.6cqw; top: 1.4cqh; font-size: .95cqw; }
+    .flow .node p.main { font-size: 2.4cqw; font-weight: 800; line-height: 1.45; }
+    .flow .node p.sub { margin-top: .6cqh; font-size: 1.5cqw; color: var(--muted); }
+    .flow .node.out { border: .2cqw solid var(--accent); background: var(--soft); }
+    .flow .node.ghost { opacity: .4; border-style: dashed; background: transparent; padding-block: 1.6cqh; }
+    .flow .node.ghost p.main { font-size: 1.8cqw; }
+    .flow .node .logo {
+      position: absolute;
+      right: 1.6cqw;
+      top: 50%;
+      width: 5cqw;
+      height: 5cqw;
+      margin-top: -2.5cqw;
+      border-radius: 50%;
+    }
+    .flow .edge {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      height: 9cqh;
+      font-size: 1.6cqw;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    .flow .edge::before {
+      content: "";
+      width: 1.4cqw;
+      height: 80%;
+      background: var(--accent);
+      -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 100' preserveAspectRatio='none'%3E%3Cpath d='M9 0h2v84h7l-8 16-8-16h7z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 100' preserveAspectRatio='none'%3E%3Cpath d='M9 0h2v84h7l-8 16-8-16h7z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+    }
+    .flow .edge span { position: absolute; left: calc(50% + 1.6cqw); white-space: nowrap; }
+    .flow .edge.compact { height: 7cqh; }
+
+    /* ───────── ループ ───────── */
+    .loop-wrap { flex-direction: row; align-items: center; justify-content: center; gap: 5cqw; }
+    .ring { position: relative; width: 56cqh; height: 56cqh; flex: none; }
+    .ring svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .ring .spin { transform-origin: 50% 50%; animation: spin 7s linear infinite; }
+    .ring .tag {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      padding: .8cqh 1.2cqw;
+      border-radius: 99px;
+      background: var(--bg);
+      border: 1px solid var(--line);
+      font-size: 1.5cqw;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .ring .tag.jev { border-color: var(--accent); color: var(--accent); }
+
+    /* ───────── Happy ───────── */
+    .happy .display { font-size: 11cqw; }
+    .confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+    .confetti i {
+      position: absolute;
+      top: -4cqh;
+      width: 1cqw;
+      height: 1.8cqh;
+      border-radius: .2cqw;
+      animation: fall var(--t, 4s) linear var(--d, 0s) infinite;
+    }
+    @keyframes fall {
+      to { transform: translateY(110cqh) rotate(var(--r, 540deg)); }
     }
 
-    @media (max-width: 38rem) {
-      .cards, .timeline {
-        grid-template-columns: 1fr;
-      }
-
-      .waterfall li {
-        width: 85%;
-        margin-inline-start: calc(var(--step) * 3%);
-      }
+    /* ───────── ページ表示 ───────── */
+    .position {
+      position: fixed;
+      left: 1.2rem;
+      bottom: .9rem;
+      z-index: 5;
+      font: 600 .75rem/1 var(--mono);
+      font-variant-numeric: tabular-nums;
+      color: #9d958a;
+      pointer-events: none;
     }
+    .progress {
+      position: fixed;
+      left: 0;
+      bottom: 0;
+      z-index: 5;
+      height: 3px;
+      width: 0;
+      background: #c2410c;
+      transition: width .5s var(--ease);
+      pointer-events: none;
+    }
+    body:has(.t-ink:not([hidden])) .progress { background: #e7b36a; }
+    body:has(.t-sand:not([hidden])) .progress { background: #9a3412; }
+    body:has(.t-jev:not([hidden])) .progress { background: #b8288f; }
+    body:has(.t-sand:not([hidden])) .position { color: #7a603f; }
+
+    /* ═════════ PART 2：評価システムの中身（落ち着いた資料調・動きなし） ═════════ */
+    .t-doc {
+      --bg: #f5f7fa;
+      --ink: #111827;
+      --muted: #5b6474;
+      --line: #dde2ea;
+      --accent: #2563eb;
+      --soft: #e8effd;
+      --op: #0f766e;
+      --jev: #b8288f;
+    }
+    .t-navy {
+      --bg: #0f1b33;
+      --ink: #f1f5fb;
+      --muted: #93a3bf;
+      --line: #2a3a5a;
+      --accent: #7fb0ff;
+    }
+    .t-doc .stage { justify-content: flex-start; padding: 13cqh 7cqw 7cqh; }
+    .t-doc .stage.middle { justify-content: center; }
+    .doc-head {
+      position: absolute;
+      top: 4.6cqh;
+      left: 7cqw;
+      right: 7cqw;
+      display: flex;
+      align-items: center;
+      gap: 1cqw;
+      padding-bottom: 1.6cqh;
+      border-bottom: 1px solid var(--line);
+      font-size: 1.15cqw;
+      color: var(--muted);
+    }
+    .doc-head b {
+      padding: .3cqh .8cqw;
+      border-radius: .3cqw;
+      background: var(--ink);
+      color: var(--bg);
+      font: 700 .95cqw/1.4 var(--mono);
+      letter-spacing: .1em;
+    }
+    .doc-title { font-size: 3cqw; font-weight: 800; line-height: 1.35; }
+    .doc-title small { margin-left: 1cqw; font-size: 1.4cqw; font-weight: 500; color: var(--muted); }
+    .doc-lead { font-size: 3.4cqw; font-weight: 800; line-height: 1.5; }
+    .doc-lead em { font-style: normal; color: var(--accent); }
+
+    /* 作った人 */
+    .makers {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.4cqw;
+      margin-top: 5cqh;
+    }
+    .makers section {
+      border: 1px solid var(--line);
+      border-radius: .8cqw;
+      background: #fff;
+      overflow: hidden;
+    }
+    .makers h3 {
+      padding: 1.6cqh 1.6cqw;
+      border-bottom: 1px solid var(--line);
+      font-size: 1.5cqw;
+      color: var(--muted);
+      font-weight: 700;
+    }
+    .makers li {
+      padding: 2cqh 1.6cqw;
+      font: 700 2.8cqw/1.2 var(--sans);
+    }
+    .makers li + li { border-top: 1px dashed var(--line); }
+    .makers li.pick { color: var(--accent); }
+
+    /* スコア表 */
+    .score {
+      width: 100%;
+      margin-top: 2.6cqh;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 1.4cqw;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: .8cqw;
+      overflow: hidden;
+    }
+    .score th, .score td {
+      padding: 1.55cqh .8cqw;
+      border-bottom: 1px solid var(--line);
+      text-align: center;
+      white-space: nowrap;
+    }
+    .score tr:last-child td, .score tr:last-child th { border-bottom: 0; }
+    .score thead th { background: #eef1f6; font-weight: 700; line-height: 1.25; }
+    .score thead th small { display: block; font: 500 .9cqw/1.3 var(--mono); color: var(--muted); }
+    .score tbody th { text-align: left; font-weight: 700; }
+    .score tbody th small { margin-right: .6cqw; font: 600 1cqw/1 var(--mono); color: var(--muted); }
+    .score td { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+    .score td b { display: inline-block; width: 1.4em; font-family: var(--sans); }
+    .score .g2 b { color: #15803d; }
+    .score .g1 b { color: #2563eb; }
+    .score .g0 b { color: #b45309; }
+    .score .gx { background: #fdf1f1; }
+    .score .gx b, .score .gx { color: #b91c1c; }
+    .score .hl { background: var(--soft); }
+    .score thead .hl { background: var(--accent); color: #fff; }
+    .score thead .hl small { color: #dbe6ff; }
+    .score .gx.hl { background: #f6e3ef; }
+    .legend-row { margin-top: 1.6cqh; font-size: 1.1cqw; color: var(--muted); }
+    .legend-row b { margin-left: 1.2cqw; }
+
+    /* 採用 */
+    .adopt { font-size: 8cqw; font-weight: 800; }
+    .adopt span { color: var(--accent); }
+
+    /* コードブロック */
+    .code {
+      margin-top: 2.6cqh;
+      padding: 3cqh 2.4cqw;
+      border-radius: .8cqw;
+      background: #0f1b33;
+      color: #e5ecf8;
+      font: 500 2cqw/1.75 var(--mono);
+      white-space: pre-wrap;
+    }
+    .code.small { padding: 2.2cqh 2cqw; font-size: .98cqw; line-height: 1.55; white-space: pre; }
+    .code .k { color: #8ab4ff; }
+    .code .s { color: #f4d58d; }
+    .code .c { color: #7d8aa5; }
+
+    /* コンパイル結果 */
+    .compile { display: grid; grid-template-columns: 1fr 1fr; gap: 1.6cqw; margin-top: 3cqh; }
+    .compile .to {
+      position: relative;
+      padding: 2.2cqh 1.8cqw;
+      border: 1px solid var(--line);
+      border-top: .5cqh solid var(--c);
+      border-radius: .6cqw;
+      background: #fff;
+    }
+    .compile .to::before {
+      content: "↓";
+      position: absolute;
+      top: -5.2cqh;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 2.4cqw;
+      color: var(--muted);
+    }
+    .compile .to p:first-child { font-size: 2.1cqw; font-weight: 800; color: var(--c); }
+    .compile .to p + p { margin-top: .6cqh; font-size: 1.35cqw; color: var(--muted); }
+    .compile .op { --c: var(--op); }
+    .compile .jv { --c: var(--jev); }
+    .code .op { color: #5eead4; }
+    .code .jv { color: #f9a8d4; }
+
+    /* フローチャート */
+    .chart svg { width: 100%; height: auto; margin-top: 3cqh; }
+    .chart .n rect { stroke-width: 2; }
+    .chart .n text { font-size: 19px; font-weight: 700; text-anchor: middle; }
+    .chart .n text .sub { font-size: 15px; font-weight: 500; }
+    .chart .data rect { fill: #eef4ff; stroke: #4a6fd8; }
+    .chart .data text { fill: #1a2b5c; }
+    .chart .proc rect { fill: #fff4e0; stroke: #e08a00; }
+    .chart .proc text { fill: #5c3a00; }
+    .chart .out rect { fill: #e8f8ec; stroke: #2e9e4f; }
+    .chart .out text { fill: #174d27; }
+    .chart .e { fill: none; stroke: #8792a6; stroke-width: 2; }
+    .chart .elabel { font-size: 15px; font-weight: 700; fill: #5b6474; }
+    .chart-legend { display: flex; gap: 2cqw; margin-top: 2cqh; font-size: 1.15cqw; color: var(--muted); }
+    .chart-legend i { display: inline-block; width: 1.2cqw; height: 1.2cqw; margin-right: .5cqw; vertical-align: -.15em; border: 2px solid; border-radius: .25cqw; }
+
+    .doc-note { margin-top: 4cqh; font-size: 1.5cqw; line-height: 1.7; color: var(--muted); }
+    .doc-sub { margin-top: 1.6cqh; font-size: 2.2cqw; font-weight: 700; line-height: 1.5; }
+    .makers h3 { display: grid; place-items: center; height: 11cqh; }
+    .makers h3 img { display: block; width: auto; }
+    .logo-openai { height: 10.5cqh; filter: invert(1); transform: translateY(-1.45cqh); }
+    .logo-anthropic { height: 3.2cqh; }
+    .logo-gemini { height: 5.4cqh; }
+
+    .steps-label { margin-top: 4.5cqh; font-size: 1.2cqw; font-weight: 700; color: var(--muted); }
+    .steps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 1cqw; margin-top: 1.4cqh; }
+    .steps li {
+      padding: 2cqh 1.2cqw 2.4cqh;
+      border: 1px solid var(--line);
+      border-radius: .6cqw;
+      background: #fff;
+      font-size: 1.4cqw;
+      font-weight: 600;
+      line-height: 1.55;
+    }
+    .steps li b {
+      display: block;
+      margin-bottom: 1cqh;
+      font: 700 1.6cqw/1 var(--mono);
+      color: var(--accent);
+    }
+    .steps li.opt { border-style: dashed; background: transparent; }
+    .steps .tag {
+      display: inline-block;
+      margin-bottom: .6cqh;
+      padding: .1cqh .6cqw;
+      border-radius: 99px;
+      background: #eef1f6;
+      font-size: 1cqw;
+      color: var(--muted);
+    }
+    .steps-loop {
+      margin-top: 1.4cqh;
+      padding: 1.4cqh 1.4cqw;
+      border-radius: .6cqw;
+      background: var(--soft);
+      font-size: 1.4cqw;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .pipe { display: flex; align-items: stretch; gap: 1.4cqw; margin-top: 6cqh; }
+    .p-node {
+      flex: 1;
+      display: grid;
+      align-content: center;
+      justify-items: center;
+      gap: 1cqh;
+      padding: 3.6cqh 1.6cqw;
+      border: 1px solid var(--line);
+      border-radius: .8cqw;
+      background: #fff;
+      font-size: 2.2cqw;
+      font-weight: 800;
+      text-align: center;
+    }
+    .p-node small { font-size: 1.25cqw; font-weight: 500; line-height: 1.5; color: var(--muted); }
+    .p-node.pre { border: .2cqw dashed #e08a00; background: #fff8ec; }
+    .p-node.jev { border: .2cqw solid var(--jev); background: #fdf0f8; color: var(--jev); }
+    .p-node.jev img { width: 5cqw; height: 5cqw; border-radius: 50%; }
+    .p-arrow { align-self: center; font-size: 2.6cqw; color: var(--muted); }
+
+    body:has(.t-doc:not([hidden])) .progress,
+    body:has(.t-navy:not([hidden])) .progress { background: #2563eb; transition: none; }
   </style>
 </head>
 <body>
   <main id="presentation">
-    <section class="slide dark">
-      <div class="content">
-        <header class="intro-header">
-          <p class="caption">自己紹介</p>
-          <h1 class="headline">塚本大祐</h1>
-          <p class="caption">株式会社セキュアサイクル · aharisu</p>
-        </header>
-        <p class="intro-motto">将来に不安のないエンジニアです</p>
+
+    <!-- ============ 導入（ダーク） ============ -->
+
+    <section class="slide t-ink">
+      <div class="stage intro">
+        <p class="eyebrow rise">自己紹介</p>
+        <h1 class="name rise" style="--d:.08s">塚本 大祐</h1>
+        <p class="handle rise" style="--d:.16s">aharisu</p>
+        <p class="company rise" style="--d:.26s">株式会社セキュアサイクル</p>
       </div>
     </section>
 
-    <section class="slide dark" hidden>
-      <h2 class="content center display">発表内容</h2>
-    </section>
-
-    <section class="slide dark" hidden>
-      <div class="content center stack">
-        <p>要件定義をもとに、成果物が<br>受け入れ基準を満たしているかを</p>
-        <h2 class="display accent">評価するシステム</h2>
+    <section class="slide t-ink" hidden>
+      <div class="stage">
+        <svg class="wheel" viewBox="0 0 200 200" aria-hidden="true">
+          <circle cx="100" cy="100" r="92" fill="none" stroke="currentColor" stroke-width="10"/>
+          <circle cx="100" cy="100" r="80" fill="none" stroke="currentColor" stroke-width="2"/>
+          <circle cx="100" cy="100" r="16" fill="currentColor"/>
+          <g stroke="currentColor" stroke-width="5">
+            <line x1="100" y1="20" x2="100" y2="180"/>
+            <line x1="20" y1="100" x2="180" y2="100"/>
+            <line x1="43.4" y1="43.4" x2="156.6" y2="156.6"/>
+            <line x1="156.6" y1="43.4" x2="43.4" y2="156.6"/>
+          </g>
+        </svg>
+        <p class="eyebrow rise">Hobby</p>
+        <h2 class="display rise" style="--d:.1s">趣味は<br><span class="accent">車輪の再発明</span></h2>
       </div>
     </section>
 
-    <section class="slide dark" hidden>
-      <div class="content center stack">
-        <p>要件定義から始まったプロジェクトの成果物が</p>
-        <h2 class="headline">ゴールに達したかを<span class="accent">評価する</span></h2>
+    <section class="slide t-ink" hidden>
+      <div class="stage center">
+        <h2 class="display rise">将来に不安のない<br>エンジニアです</h2>
+        <p class="lead muted rise" style="--d:.9s; margin-top:4cqh">（ただ能天気なだけ🤪）</p>
       </div>
     </section>
 
-    <section class="slide" hidden>
-      <div class="content prompt">
-        <span class="prompt-letter">Q.</span>
-        <h2 class="display center">もの作ってますか？</h2>
+    <section class="slide t-ink" hidden>
+      <div class="stage center">
+        <p class="eyebrow rise">Today's Topic</p>
+        <h2 class="display rise" style="--d:.08s; margin-top:2.4cqh">発表内容</h2>
       </div>
     </section>
 
-    <section class="slide" hidden>
-      <div class="content prompt">
-        <span class="prompt-letter">A.</span>
-        <h2 class="display center">私は作ってます</h2>
+    <section class="slide t-ink" hidden>
+      <div class="stage center">
+        <p class="lead rise">成果物が<span class="mark">受け入れ基準</span>に達しているか</p>
+        <p class="lead muted rise" style="--d:.15s; margin-block:1.6cqh">を</p>
+        <h2 class="headline rise" style="--d:.3s"><span class="accent">要件定義</span>をもとに評価する仕組み</h2>
       </div>
     </section>
 
-    <section class="slide" hidden>
-      <h2 class="content center display">最近の開発スタイル</h2>
-    </section>
+    <!-- ============ もの作ってますか？（サンド） ============ -->
 
-    <section class="slide" hidden>
-      <div class="content stack">
-        <h2 class="headline">要件定義</h2>
-        <p><strong>Astra / Carbon / 私</strong>の三者で協議</p>
-        <div class="ratio" style="--human: 80%">
-          <p class="ratio-labels"><span>人間 8割</span><span class="accent">AI 2割</span></p>
-          <div class="ratio-bar" aria-hidden="true"></div>
-        </div>
+    <section class="slide t-sand" hidden>
+      <div class="stage qa">
+        <span class="letter rise" aria-hidden="true">Q.</span>
+        <h2 class="display rise" style="--d:.12s">もの作ってますか？</h2>
       </div>
     </section>
 
-    <section class="slide" hidden>
-      <div class="content stack">
-        <h2 class="headline">基本設計</h2>
-        <p><strong>Sol / Neon / 私</strong>の三者で協議</p>
-        <div class="ratio" style="--human: 20%">
-          <p class="ratio-labels"><span>人間 2割</span><span class="accent">AI 8割</span></p>
-          <div class="ratio-bar" aria-hidden="true"></div>
-        </div>
+    <section class="slide t-sand" hidden>
+      <div class="stage qa">
+        <span class="letter rise" aria-hidden="true">A.</span>
+        <h2 class="display rise" style="--d:.12s">私は<span class="accent">作ってます</span></h2>
       </div>
     </section>
 
-    <section class="slide" hidden>
-      <div class="content">
-        <h2 class="headline">実装の準備</h2>
-        <dl class="cards">
-          <div class="card">
-            <dt>チケット起票</dt>
-            <dd>Sol / Neon が自作のプロジェクト管理システムに Epic / Task を起票</dd>
-          </div>
-          <div class="card">
-            <dt>テスト作成</dt>
-            <dd>実装時の設計契約となるテストを作成</dd>
-          </div>
-        </dl>
-      </div>
-    </section>
-
-    <section class="slide" hidden>
-      <div class="content stack">
-        <h2 class="headline">詳細設計・実装</h2>
-        <dl class="cards">
-          <div class="card">
-            <dt>Hydrogen</dt>
-            <dd>エージェントフローを起動し、監視・管理と進捗追跡を担当</dd>
-          </div>
-          <div class="card">
-            <dt>Terra / Sonnet</dt>
-            <dd>フローの中で詳細設計と実装を担当</dd>
-          </div>
-        </dl>
-        <p class="caption"><strong class="accent">AI 10割</strong></p>
-      </div>
-    </section>
-
-    <section class="slide" hidden>
-      <div class="content stack">
-        <h2 class="headline">レビュー・マージ</h2>
-        <p>レビューやマージなど、実装以外の作業は<br><strong class="accent">すべて Hydrogen が担当</strong></p>
-        <p class="caption"><strong class="accent">AI 10割</strong></p>
-      </div>
-    </section>
-
-    <section class="slide" hidden>
-      <div class="content stack">
-        <h2 class="headline">成果物を使って評価</h2>
-        <p>すべての Epic / Task が完了したら、<br>私が成果物を使って、また次の要件定義へ。</p>
-        <p class="accent"><strong>このサイクルを一生回す。</strong></p>
-      </div>
-    </section>
-
-    <section class="slide" hidden>
-      <figure class="content">
-        <figcaption class="headline">要件定義から評価まで</figcaption>
-        <ol class="waterfall">
-          <li style="--step: 0">要件定義</li>
-          <li style="--step: 1">基本設計</li>
-          <li style="--step: 2">チケット起票・テスト作成</li>
-          <li style="--step: 3">詳細設計・実装</li>
-          <li style="--step: 4">レビュー・マージ</li>
-          <li style="--step: 5">成果物を使って評価</li>
+    <section class="slide t-sand" hidden>
+      <div class="stage">
+        <ol class="things">
+          <li class="thing rise">
+            <span class="no">01</span>
+            <div>
+              <p class="title">プロジェクト管理ツール</p>
+              <p class="note">昔でいう Redmine や、モダンな Linear・GitHub Projects のようなもの</p>
+            </div>
+          </li>
         </ol>
-        <p class="caption"><strong class="accent">↻ 評価をもとに次の要件定義へ</strong></p>
-      </figure>
-    </section>
-
-    <section class="slide" hidden>
-      <div class="content stack">
-        <dl class="cards timeline">
-          <div class="card"><dt>朝</dt><dd>要件定義</dd></div>
-          <div class="card"><dt>昼</dt><dd>成果物を評価して、次の要件定義</dd></div>
-          <div class="card"><dt>夕方</dt><dd>また成果物を評価して、次の要件定義</dd></div>
-        </dl>
-        <p class="center">……🤔</p>
       </div>
     </section>
 
-    <section class="slide" hidden>
-      <h2 class="content center display">私、一生<br><span class="accent">評価と要件定義</span>してます 🤯</h2>
+    <section class="slide t-sand" hidden>
+      <div class="stage">
+        <ol class="things">
+          <li class="thing">
+            <span class="no">01</span>
+            <div><p class="title">プロジェクト管理ツール</p></div>
+          </li>
+          <li class="thing rise">
+            <span class="no">02</span>
+            <div><p class="title">TODO管理ツール</p></div>
+          </li>
+        </ol>
+      </div>
     </section>
 
-    <section class="slide" hidden>
-      <h2 class="content center headline">少なくとも<span class="accent">評価は自動化</span>したいよね……🤖</h2>
+    <section class="slide t-sand" hidden>
+      <div class="stage">
+        <ol class="things">
+          <li class="thing">
+            <span class="no">01</span>
+            <div><p class="title">プロジェクト管理ツール</p></div>
+          </li>
+          <li class="thing">
+            <span class="no">02</span>
+            <div><p class="title">TODO管理ツール</p></div>
+          </li>
+          <li class="thing rise">
+            <span class="no">03</span>
+            <div>
+              <p class="title">オレオレエージェント開発フロー</p>
+              <p class="uses">01 ＋ 02 をツールとして活用</p>
+            </div>
+          </li>
+        </ol>
+      </div>
     </section>
 
+    <section class="slide t-sand" hidden>
+      <div class="stage">
+        <ul class="grid4">
+          <li class="tile rise">
+            <span class="no">04</span>
+            <p class="title">ローカルの地価をずっと監視して蓄積するツール</p>
+          </li>
+          <li class="tile rise" style="--d:.08s">
+            <span class="no">05</span>
+            <p class="title">私の個人情報を全て知っているパーソナルアシスタント</p>
+          </li>
+          <li class="tile rise" style="--d:.16s">
+            <span class="no">06</span>
+            <p class="title">Bool値が0～1の範囲で変化して、if文のすべてが確率的に分岐するプログラミング言語</p>
+            <p class="note">Jevが公開されたときに作成</p>
+            <pre class="tile-code"><code>(<span class="kw">defn</span> 散歩の持ち物 (今日の散歩)
+<span class="cm">;; 判断は、自然言語で Jev に委ねる。</span>
+  (<span class="kw">case</span> (<span class="kw">judge</span> 今日の散歩 <span class="st">"散歩日和ですか？"</span>)
+    (<span class="st">"はい"</span> <span class="st">"サングラス"</span>)
+    (<span class="st">"いいえ"</span> <span class="st">"折りたたみ傘"</span>)
+    (<span class="st">"どちらでもない"</span> <span class="st">"天気予報"</span>)))
+
+(<span class="kw">print</span> (散歩の持ち物 <span class="st">"川沿いの公園"</span>))
+(<span class="kw">print</span> (散歩の持ち物 <span class="st">"雨模様の道"</span>))</code></pre>
+          </li>
+          <li class="tile rise" style="--d:.24s">
+            <span class="no">07</span>
+            <p class="title">パンレシピ記録ツール</p>
+            <span class="now">今作ってる</span>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ============ 最近の開発スタイル（ホワイト） ============ -->
+
     <section class="slide" hidden>
-      <div class="content center">
-        <div class="wordmark caption">
-          <img src="./assets/typesafe-ai.png" alt="" width="400" height="400">
-          <span>TypeSafe AI</span>
+      <div class="stage center">
+        <p class="eyebrow rise">My Workflow</p>
+        <h2 class="display rise" style="--d:.08s; margin-top:2.4cqh">最近の開発スタイル</h2>
+      </div>
+    </section>
+
+    <section class="slide" hidden data-models="Astra,Carbon">
+      <div class="stage phase">
+        <ol class="phases" data-current="0"></ol>
+        <h2 class="who rise">Astra<span class="sep">/</span>Carbon<span class="sep">/</span><span class="me">私</span></h2>
+        <p class="what rise" style="--d:.08s">の三者間協議で<strong>要件定義</strong></p>
+        <div class="ratio rise" style="--d:.16s">
+          <div class="cells" data-human="8"></div>
+          <p class="legend"><span class="h">人間 8割</span><br>AI 2割</p>
         </div>
-        <h2 class="display"><span class="accent">Jev</span>を使おう</h2>
+      </div>
+    </section>
+
+    <section class="slide" hidden data-models="Sol,Neon">
+      <div class="stage phase">
+        <ol class="phases" data-current="1"></ol>
+        <h2 class="who rise">Sol<span class="sep">/</span>Neon<span class="sep">/</span><span class="me">私</span></h2>
+        <p class="what rise" style="--d:.08s">の三者間協議で<strong>基本設計</strong></p>
+        <div class="ratio rise" style="--d:.16s">
+          <div class="cells" data-human="2"></div>
+          <p class="legend"><span class="h">人間 2割</span><br>AI 8割</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" hidden data-models="Sol,Neon">
+      <div class="stage phase">
+        <ol class="phases" data-current="2"></ol>
+        <h2 class="who rise">Sol<span class="sep">/</span>Neon</h2>
+        <div class="pair">
+          <div class="card rise" style="--d:.08s">
+            <p class="eyebrow">Epic / Task</p>
+            <p>自作プロジェクト管理システムにチケット起票</p>
+          </div>
+          <span class="op rise" style="--d:.16s">＋</span>
+          <div class="card rise" style="--d:.24s">
+            <p class="eyebrow">Contract</p>
+            <p>実装フェーズのための設計契約としてテストを作成</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" hidden data-models="Hydrogen">
+      <div class="stage phase">
+        <ol class="phases" data-current="3"></ol>
+        <h2 class="who rise">Hydrogen</h2>
+        <p class="what rise" style="--d:.08s">がエージェントフローを<strong>起動して監視・管理</strong>、進捗を追跡</p>
+        <p class="note rise" style="--d:.12s">広い意味のハーネスとなるツール群と、それを扱うAI管理者</p>
+        <div class="ratio rise" style="--d:.2s">
+          <div class="cells" data-human="0"></div>
+          <p class="legend">AI 10割</p>
+          <span class="plus">＋ ツール群</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" hidden data-models="Terra,Sonnet">
+      <div class="stage phase">
+        <ol class="phases" data-current="4"></ol>
+        <h2 class="who rise">Terra<span class="sep">/</span>Sonnet</h2>
+        <p class="what rise" style="--d:.08s">がエージェントフローの中で<strong>詳細設計・実装</strong></p>
+        <div class="ratio rise" style="--d:.16s">
+          <div class="cells" data-human="0"></div>
+          <p class="legend">AI 10割</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" hidden data-models="Hydrogen">
+      <div class="stage phase">
+        <ol class="phases" data-current="5"></ol>
+        <h2 class="who rise">Hydrogen</h2>
+        <p class="what rise" style="--d:.08s"><strong>レビュー、マージ</strong>など実装以外の作業は全て担当</p>
+        <div class="ratio rise" style="--d:.16s">
+          <div class="cells" data-human="0"></div>
+          <p class="legend">AI 10割</p>
+        </div>
       </div>
     </section>
 
     <section class="slide" hidden>
-      <div class="content stack">
-        <h2 class="headline">自然言語の要件定義書</h2>
-        <pre class="example"><code>なんかズバッと使えて、がががーという感じに動いて、スパンと終わる感じで
-ﾖﾛｼｸ😁</code></pre>
+      <div class="stage">
+        <p class="body muted rise">全ての Epic / Task が消化されたら、</p>
+        <h2 class="headline rise" style="--d:.1s; margin-top:2cqh"><span class="mark">私</span>が成果物を使ってみて、<br>もう一度次の要件定義をする</h2>
+        <p class="lead accent rise" style="--d:.5s; margin-top:5cqh">このサイクルを一生まわす ↻</p>
       </div>
     </section>
 
     <section class="slide" hidden>
-      <div class="content process">
-        <p class="node">自然言語の要件定義書</p>
-        <p class="transition">↓ LLMが生成（ソースコードを生成するのと同じ要領）</p>
-        <p class="node">要件定義評価ソースコード</p>
+      <div class="stage wf">
+        <p class="eyebrow rise">Waterfall</p>
+        <svg viewBox="0 0 1400 680" role="img" aria-label="要件定義から成果物評価までのウォーターフォール図">
+          <defs>
+            <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0 0L10 5L0 10z" fill="#b9b2a6"/>
+            </marker>
+            <marker id="ah-loop" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M0 0L10 5L0 10z" fill="#c2410c"/>
+            </marker>
+          </defs>
+          <g id="wf-boxes"></g>
+        </svg>
       </div>
     </section>
 
     <section class="slide" hidden>
-      <div class="content process">
-        <p class="node">自然言語の要件定義書</p>
-        <p class="transition">↓ LLMが生成（ソースコードを生成するのと同じ要領）</p>
-        <p class="node">要件定義評価ソースコード</p>
-        <p class="transition">↓ コンパイル</p>
-        <p class="node">評価軸とユーザーシナリオを生成</p>
+      <div class="stage">
+        <ol class="day">
+          <li class="rise">
+            <p class="when">朝</p>
+            <p class="task">要件定義</p>
+          </li>
+          <li class="rise" style="--d:.3s">
+            <p class="when">昼</p>
+            <p class="task">成果物を評価して<small>↓</small>次の要件定義</p>
+          </li>
+          <li class="rise" style="--d:.6s">
+            <p class="when">夕方</p>
+            <p class="task">また成果物を評価して<small>↓</small>次の要件定義</p>
+          </li>
+        </ol>
+        <p class="ponder fade" style="--d:1.3s">………🤔</p>
       </div>
     </section>
 
     <section class="slide" hidden>
-      <div class="content process">
-        <p class="transition">↓ LLMによる実行</p>
-        <p class="node">LLMがユーザーシナリオに沿って成果物を操作し、<br>決まった書式で証跡を残す</p>
+      <div class="stage center">
+        <h2 class="display rise">私、一生<br><span class="accent">評価と要件定義</span>してます🤯</h2>
       </div>
     </section>
 
     <section class="slide" hidden>
-      <div class="content process">
-        <p class="transition">↓ LLMによる実行</p>
-        <p class="node">LLMがユーザーシナリオに沿って成果物を操作し、<br>決まった書式で証跡を残す</p>
-        <p class="transition">↓ Jevに送信</p>
-        <p class="node">Jevが評価軸と証跡をもとに成果物を採点</p>
+      <div class="stage center">
+        <h2 class="headline rise">少なくとも<span class="mark">評価は自動化</span>したいよね……🤖</h2>
       </div>
     </section>
 
-    <section class="slide" hidden>
-      <div class="content process">
-        <p class="node">得点をもとに完成かどうかを判断</p>
-        <p class="transition">↓</p>
-        <p class="node">必要に応じて次の要件定義へフィードバック</p>
+    <!-- ============ Jev（ホワイト + マゼンタ） ============ -->
+
+    <section class="slide t-jev" hidden>
+      <div class="stage jev-hero">
+        <img class="rise" src="./assets/typesafe-ai.png" alt="TypeSafe AI のロゴ" width="400" height="400">
+        <div>
+          <p class="by rise" style="--d:.1s">TypeSafe AI</p>
+          <h2 class="display rise" style="--d:.18s"><span class="accent">Jev</span>を使おう</h2>
+        </div>
       </div>
     </section>
 
-    <section class="slide" hidden>
-      <div class="content center stack">
-        <p class="accent" aria-hidden="true">↻</p>
-        <h2 class="headline">次の開発ループが<br><span class="accent">自動で回る</span></h2>
+    <section class="slide t-jev" hidden>
+      <div class="stage">
+        <h2 class="headline rise">自然言語の要件定義書</h2>
+        <div class="doc rise" style="--d:.12s">
+          <div class="bar"><i></i><i></i><i></i><span>要件定義書.txt</span></div>
+          <pre><code>なんかズバッと使えて、がががーという感じに動いて、スパンと終わる感じで
+ﾖﾛｼｸ😁<span class="caret"></span></code></pre>
+        </div>
       </div>
     </section>
 
-    <section class="slide" hidden>
-      <h2 class="content center display">🤩 <span class="accent">Happy!!</span></h2>
+    <section class="slide t-jev" hidden>
+      <div class="stage flow">
+        <div class="node"><span class="eyebrow">Input</span><p class="main">自然言語の要件定義書</p></div>
+        <div class="edge rise" style="--d:.05s"><span>LLMが生成（ソースコードを生成するのと同じ要領）</span></div>
+        <div class="node out rise" style="--d:.2s"><span class="eyebrow">Source</span><p class="main">要件定義評価ソースコード</p></div>
+      </div>
     </section>
+
+    <section class="slide t-jev" hidden>
+      <div class="stage flow">
+        <div class="node"><span class="eyebrow">Input</span><p class="main">自然言語の要件定義書</p></div>
+        <div class="edge compact"><span>LLMが生成（ソースコードを生成するのと同じ要領）</span></div>
+        <div class="node"><span class="eyebrow">Source</span><p class="main">要件定義評価ソースコード</p></div>
+        <div class="edge compact rise" style="--d:.05s"><span>コンパイル</span></div>
+        <div class="node out rise" style="--d:.2s"><span class="eyebrow">Output</span><p class="main">評価軸と、評価のためのユーザーシナリオを生成</p></div>
+      </div>
+    </section>
+
+    <section class="slide t-jev" hidden>
+      <div class="stage flow">
+        <div class="node ghost"><p class="main">評価軸 ＋ ユーザーシナリオ</p></div>
+        <div class="edge rise" style="--d:.05s"><span>LLMによる実行</span></div>
+        <div class="node out rise" style="--d:.2s">
+          <span class="eyebrow">Evidence</span>
+          <p class="main">成果物をLLMがユーザーシナリオに基づいて<br>操作して、証跡を残す</p>
+          <p class="sub">（決まった書式があります）</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide t-jev" hidden>
+      <div class="stage flow">
+        <div class="node ghost"><p class="main">評価軸 ＋ ユーザーシナリオ</p></div>
+        <div class="edge compact"><span>LLMによる実行</span></div>
+        <div class="node">
+          <span class="eyebrow">Evidence</span>
+          <p class="main">成果物をLLMがユーザーシナリオに基づいて<br>操作して、証跡を残す</p>
+          <p class="sub">（決まった書式があります）</p>
+        </div>
+        <div class="edge compact rise" style="--d:.05s"><span>Jevに送信</span></div>
+        <div class="node out rise" style="--d:.2s">
+          <span class="eyebrow">Score</span>
+          <p class="main">評価軸と証跡をもとに<br>生成物に対して得点をつける</p>
+          <img class="logo" src="./assets/typesafe-ai.png" alt="" width="400" height="400">
+        </div>
+      </div>
+    </section>
+
+    <section class="slide t-jev" hidden>
+      <div class="stage flow">
+        <div class="node rise"><span class="eyebrow">Judge</span><p class="main">得られた得点で完成の判断を行う</p></div>
+        <div class="edge rise" style="--d:.2s"><span>必要に応じて</span></div>
+        <div class="node out rise" style="--d:.35s"><span class="eyebrow">Feedback</span><p class="main">次の要件定義へフィードバック</p></div>
+      </div>
+    </section>
+
+    <section class="slide t-jev" hidden>
+      <div class="stage loop-wrap">
+        <div class="ring rise">
+          <svg viewBox="0 0 200 200" aria-hidden="true">
+            <circle cx="100" cy="100" r="80" fill="none" stroke="#e3ded4" stroke-width="2"/>
+            <g class="spin">
+              <path d="M100 20 A80 80 0 0 1 169.3 140" fill="none" stroke="#b8288f" stroke-width="3.5" stroke-linecap="round"/>
+              <path d="M169.3 140 l-1.6 -10.2 l9.2 4.4 z" fill="#b8288f"/>
+            </g>
+          </svg>
+          <span class="tag" style="left:50%; top:9%">要件定義</span>
+          <span class="tag" style="left:88%; top:72%">開発（AI）</span>
+          <span class="tag jev" style="left:12%; top:72%">評価（Jev）</span>
+        </div>
+        <div>
+          <p class="lead accent rise" style="--d:.1s">↓</p>
+          <h2 class="headline rise" style="--d:.2s">自動で次の<br>開発ループが回る</h2>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide t-jev happy" hidden>
+      <div class="stage center">
+        <div class="confetti" aria-hidden="true"></div>
+        <h2 class="display rise">🤩 <span class="accent">Happy!!</span></h2>
+      </div>
+    </section>
+
+    <!-- ════════════ PART 2：評価システムの中身（draft2.md） ════════════ -->
+
+    <section class="slide t-navy" hidden>
+      <div class="stage center">
+        <p class="eyebrow">Part 2</p>
+        <h2 class="display" style="margin-top:2.4cqh">ここからが本題です</h2>
+      </div>
+    </section>
+
+    <section class="slide t-doc" hidden>
+      <div class="stage middle">
+        <header class="doc-head"><b>PART 2</b>ネタバレ</header>
+        <p class="doc-lead">実はこれまでに使った資料は、<br>今説明した<em>評価システム</em>により<br><em>複数デザイン案</em>の中から選ばれたものでした</p>
+        <p class="doc-note">※注：原稿はすべて私が書いて、資料のデザインをAIが作成しました</p>
+      </div>
+    </section>
+
+    <section class="slide t-doc" hidden>
+      <div class="stage">
+        <header class="doc-head"><b>PART 2</b>ネタバレ</header>
+        <h2 class="doc-title">作った人🤖</h2>
+        <div class="makers">
+          <section>
+            <h3><img class="logo-openai" src="./assets/OAI_OpenAI_Wordmark_White.png" alt="OpenAI"></h3>
+            <ul><li>Astra</li><li>Sol</li></ul>
+          </section>
+          <section>
+            <h3><img class="logo-anthropic" src="./assets/Anthropic_logo.svg" alt="Anthropic"></h3>
+            <ul><li>Opus</li><li>Sonnet</li></ul>
+          </section>
+          <section>
+            <h3><img class="logo-gemini" src="./assets/Google_Gemini_logo_2025.svg" alt="Google（Gemini）"></h3>
+            <ul><li>Carbon</li><li>Neon</li></ul>
+          </section>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide t-doc" hidden>
+      <div class="stage">
+        <header class="doc-head"><b>PART 2</b>評価結果</header>
+        <h2 class="doc-title">軸ごとの得点<small>7案 × 9軸</small></h2>
+        <table class="score" data-highlight=""></table>
+      </div>
+    </section>
+
+    <section class="slide t-doc" hidden>
+      <div class="stage middle center">
+        <header class="doc-head"><b>PART 2</b>評価結果</header>
+        <h2 class="adopt"><span>Opus</span>を採用🎉</h2>
+      </div>
+    </section>
+
+    <section class="slide t-doc" hidden>
+      <div class="stage">
+        <header class="doc-head"><b>PART 2</b>しくみ ① 要件定義</header>
+        <h2 class="doc-title">要件定義</h2>
+        <pre class="code">LTとして５分で話す内容の資料
+パワーポイントの代わりとして使う
+発表内容は重い内容にせず、軽快に話せる内容にする
+前提と結果とオチを意識する
+原稿は私が準備しているので、それに対するデザインを与え資料として完成させる
+なんかズバッと使えて、がががーという感じに動いて、スパンと終わる感じで</pre>
+      </div>
+    </section>
+
+    <section class="slide t-doc" hidden>
+      <div class="stage" style="padding-top:11.5cqh">
+        <header class="doc-head"><b>PART 2</b>しくみ ② 評価計画</header>
+        <h2 class="doc-title">生成されたコード<small>（今はJsonですが別の書式に変更中...）</small></h2>
+        <pre class="code small json">{
+  "format": "reqacc-plan/2",
+  "requirement": { "id": "LT-001", "ref": "presentation/require.md", "sha256": "035e9d39…" },
+  "references": [{ "id": "manuscript", "ref": "presentation/index.plain.html", "sha256": "3e0b4f84…" }],
+  "basis": [
+    { "id": "B7", "kind": "desired", "text": "がががーという感じに動いて",
+      "ref": "presentation/require.md / 引用ブロック「がががーという感じに動いて」" }
+  ],
+  "axes": [
+    {
+      "id": "Q06", "basis": ["B7"], "status": "active", "polarity": "positive",
+      "question": "資料を進めるとき、「がががー」という勢いを感じさせる動きや展開があるか。",
+      "yes": "勢いのある動きや展開があることが、動きの観測や画面に示されている。",
+      "no": "進めても静的で、勢いのある動きや展開がないことが、動きの観測や画面に示されている。",
+      "observations": ["motion", "screen"],
+      "limit": "記録される指標は動きの有無や量の手掛かりであり、見る人の感じ方そのものではない。"
+    }
+  ],
+  "scenarios": [
+    { "id": "S01", "goal": "5分間のLTでこの資料を使って話すつもりで、最初の画面から最後まで順番に確認してください。…",
+      "axes": ["Q01","Q02","Q03","Q04","Q05","Q06","Q07","Q08","Q09"] },
+    { "id": "S02", "goal": "資料を何画面か先へ進めてから前の画面へ戻り、もう一度先へ進めることを確かめてください。",
+      "axes": ["Q02", "Q08"] }
+  ]
+}</pre>
+      </div>
+    </section>
+
+    <section class="slide t-doc" hidden>
+      <div class="stage">
+        <header class="doc-head"><b>PART 2</b>しくみ ③ コンパイル</header>
+        <h2 class="doc-title">コンパイルして</h2>
+        <div class="compile" style="margin-top:7cqh">
+          <div class="to op">
+            <p>操作AI向けシナリオ</p>
+            <p>を生成</p>
+          </div>
+          <div class="to jv">
+            <p>Jevへの入力内容</p>
+            <p>を生成</p>
+          </div>
+        </div>
+        <pre class="code" style="font-size:1.5cqw; line-height:1.85">bundle/
+├── manifest.json          <span class="c"># reqacc-bundle/2。各ファイルのSHA-256とシナリオ→軸の対応</span>
+├── <span class="op">operator-prompt.md</span>     <span class="c"># 操作AI向け：persona / 知識の制約 / 終了宣言ルール / 使えるコマンド</span>
+├── <span class="op">scenarios/S01.yaml</span>     <span class="c"># 操作AI向け：目的だけ</span>
+└── <span class="jv">questions/S01.json</span>     <span class="c"># Jev向け：軸ごとの質問と判定基準</span></pre>
+      </div>
+    </section>
+
+    <section class="slide t-doc" hidden>
+      <div class="stage">
+        <header class="doc-head"><b>PART 2</b>しくみ ④ 記録</header>
+        <h2 class="doc-title">レコーダー<small>（LLM + agent-browser）</small></h2>
+        <p class="doc-sub">がペルソナとシナリオに従って操作を行って、記録を残して</p>
+        <p class="steps-label">ざっくりとした手順</p>
+        <ol class="steps">
+          <li><b>1</b>画面を撮る</li>
+          <li><b>2</b>LLMが意図・期待内容・操作方法を推論</li>
+          <li><b>3</b>スクリプトが操作を実行</li>
+          <li><b>4</b>操作直後と、描画完了後の画像をとる</li>
+          <li class="opt"><b>5</b><span class="tag">オプショナル</span>アニメーションなどを計測する</li>
+        </ol>
+        <p class="steps-loop">↻ これを１ステップとして、シナリオが完了するまでステップを繰り返す</p>
+      </div>
+    </section>
+
+    <section class="slide t-doc" hidden>
+      <div class="stage">
+        <header class="doc-head"><b>PART 2</b>しくみ ⑤ 判定</header>
+        <h2 class="doc-title">Jev にブン投げて</h2>
+        <div class="pipe">
+          <div class="p-node">記録<small>大きすぎて<br>コンテキストに入りきらない</small></div>
+          <span class="p-arrow">→</span>
+          <div class="p-node pre">パッケージング<small>前処理として切り出す</small></div>
+          <span class="p-arrow">→</span>
+          <div class="p-node jev"><img src="./assets/typesafe-ai.png" alt="">Jev<small>軸ごとに判定</small></div>
+        </div>
+        <p class="doc-note">※ 記録内容は大きすぎてコンテキストに入りきらないので、<br>パッケージング処理として切り出す処理が前処理として入ります</p>
+      </div>
+    </section>
+
+    <section class="slide t-doc" hidden>
+      <div class="stage middle center">
+        <header class="doc-head"><b>PART 2</b>しくみ ⑥ 集計</header>
+        <h2 class="adopt" style="font-size:6cqw">サマライズして</h2>
+      </div>
+    </section>
+
+    <section class="slide t-doc" hidden>
+      <div class="stage">
+        <header class="doc-head"><b>PART 2</b>まとめ</header>
+        <h2 class="doc-title">完成！🧙</h2>
+        <table class="score" data-highlight="app-05"></table>
+      </div>
+    </section>
+
+    <section class="slide t-doc" hidden>
+      <div class="stage chart">
+        <header class="doc-head"><b>PART 2</b>全体像</header>
+        <h2 class="doc-title">全体像のなんやかんや</h2>
+        <svg viewBox="0 0 1510 460" role="img" aria-label="要件定義から評価サマリーまでのフローチャート">
+          <defs>
+            <marker id="fc-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0 0L10 5L0 10z" fill="#8792a6"/>
+            </marker>
+          </defs>
+          <g id="fc"></g>
+        </svg>
+        <p class="chart-legend">
+          <span><i style="background:#eef4ff;border-color:#4a6fd8"></i>データ</span>
+          <span><i style="background:#fff4e0;border-color:#e08a00"></i>処理</span>
+          <span><i style="background:#e8f8ec;border-color:#2e9e4f"></i>出力</span>
+        </p>
+      </div>
+    </section>
+
+    <section class="slide t-navy" hidden>
+      <div class="stage center middle" style="justify-content:center">
+        <h2 class="display" style="font-size:12cqw; letter-spacing:.1em">終</h2>
+      </div>
+    </section>
+
   </main>
+
+  <aside class="model-list" id="model-list" aria-label="モデル一覧">
+    <p class="label">MODELS</p>
+    <ul>
+      <li><span>Astra</span><span>Carbon</span></li>
+      <li><span>Sol</span><span>Neon</span></li>
+      <li><span>Terra</span><span>Hydrogen</span><span>Sonnet</span></li>
+      <li><span>Luna</span></li>
+    </ul>
+  </aside>
   <output class="position" id="position" aria-label="スライド番号"></output>
+  <div class="progress" id="progress" aria-hidden="true"></div>
 
   <script>
+    /* ───── 静的パーツの生成 ───── */
+    const PHASES = ["要件定義", "基本設計", "起票・テスト", "フロー管理", "詳細設計・実装", "レビュー・マージ"];
+    document.querySelectorAll(".phases").forEach((ol) => {
+      const current = Number(ol.dataset.current);
+      ol.innerHTML = PHASES.map((label, i) =>
+        `<li class="${i < current ? "done" : i === current ? "current" : ""}">${label}</li>`).join("");
+    });
+
+    document.querySelectorAll(".cells").forEach((el) => {
+      const human = Number(el.dataset.human);
+      el.innerHTML = Array.from({ length: 10 }, (_, i) =>
+        `<i class="${i < human ? "h" : ""}" style="animation-delay:${0.25 + i * 0.04}s"></i>`).join("");
+    });
+
+    // ウォーターフォール図
+    (() => {
+      const steps = [
+        ["要件定義", "私 + Astra / Carbon", true],
+        ["基本設計", "私 + Sol / Neon", false],
+        ["チケット起票・テスト作成", "Sol / Neon", false],
+        ["エージェントフロー起動・監視", "Hydrogen", false],
+        ["詳細設計・実装", "Terra / Sonnet", false],
+        ["レビュー・マージ", "Hydrogen", false],
+        ["成果物を使って評価", "私", true],
+      ];
+      const W = 330, H = 64, DX = 170, DY = 80, X0 = 60, Y0 = 10;
+      let svg = "";
+      steps.forEach(([title, owner, me], i) => {
+        const x = X0 + i * DX, y = Y0 + i * DY;
+        if (i < steps.length - 1) {
+          const ex = x + W + 26;
+          svg += `<path class="edge" marker-end="url(#ah)" d="M${x + W} ${y + H / 2} H${ex} V${y + DY - 3}"/>`;
+        }
+        svg += `<g class="box${me ? " me" : ""}" style="animation-delay:${0.1 + i * 0.09}s">
+          <rect x="${x}" y="${y}" width="${W}" height="${H}" rx="10"/>
+          <text class="t" x="${x + 18}" y="${y + 30}">${title}</text>
+          <text class="o" x="${x + 18}" y="${y + 52}">${owner}</text>
+        </g>`;
+      });
+      const last = steps.length - 1;
+      const lx = X0 + last * DX + W / 2, ly = Y0 + last * DY + H;
+      svg += `<path class="loop" marker-end="url(#ah-loop)"
+        d="M${lx} ${ly} V600 Q${lx} 620 ${lx - 20} 620 H40 Q20 620 20 600 V${Y0 + H / 2 + 20} Q20 ${Y0 + H / 2} 40 ${Y0 + H / 2} H${X0 - 4}"/>`;
+      svg += `<text class="loop-label" x="40" y="660">↻ 次の要件定義へ（一生）</text>`;
+      document.querySelector("#wf-boxes").innerHTML = svg;
+    })();
+
+    // 紙吹雪
+    (() => {
+      const colors = ["#b8288f", "#e7b36a", "#c2410c", "#1d1b18", "#d6ad6e"];
+      document.querySelector(".confetti").innerHTML = Array.from({ length: 46 }, (_, i) =>
+        `<i style="left:${Math.random() * 100}%;background:${colors[i % colors.length]};` +
+        `--t:${3 + Math.random() * 3}s;--d:${-Math.random() * 6}s;--r:${360 + Math.random() * 720}deg"></i>`).join("");
+    })();
+
+    /* ───── PART 2：スコア表・フローチャート・JSON ───── */
+    (() => {
+      const APPS = [
+        ["app-01", "plain"], ["app-02", "astra"], ["app-03", "carbon"], ["app-04", "neon"],
+        ["app-05", "opus"], ["app-06", "sol"], ["app-07", "sonnet"],
+      ];
+      const ROWS = [
+        ["Q01", "軽快さ",          "○ 0.72 ◎ 0.82 △ 0.43 ◎ 0.81 △ 0.48 △ 0.44 △ 0.31"],
+        ["Q02", "スライド送り",    "◎ 0.99 ◎ 0.995 ◎ 0.995 ◎ 0.995 ◎ 0.99 ◎ 0.99 ◎ 0.995"],
+        ["Q03", "前提・結果・オチ", "◎ 0.85 ◎ 0.83 ◎ 0.85 ◎ 0.92 ◎ 0.92 ◎ 0.95 ◎ 0.83"],
+        ["Q04", "原稿忠実性",      "○ 0.71 △ 0.37 × 0.15 × 0.30 △ 0.28 × 0.28 × 0.24"],
+        ["Q05", "デザイン完成度",  "◎ 0.80 ◎ 0.81 ◎ 0.81 ◎ 0.86 ○ 0.70 ◎ 0.86 ◎ 0.85"],
+        ["Q06", "がががー",        "○ 0.51 △ 0.34 ◎ 0.87 ○ 0.69 ◎ 0.90 △ 0.45 ◎ 0.87"],
+        ["Q07", "スパンと終わる",  "◎ 1.00 ◎ 1.00 ◎ 1.00 ◎ 1.00 ◎ 1.00 ◎ 1.00 ◎ 1.00"],
+        ["Q08", "操作に迷わない",  "◎ 1.00 ◎ 0.995 ◎ 1.00 ◎ 1.00 ◎ 0.995 ◎ 0.995 ◎ 1.00"],
+        ["Q09", "視認性",          "× 0.17 × 0.16 × 0.37 ◎ 0.95 ○ 0.71 ○ 0.74 ◎ 0.92"],
+      ];
+      const GRADE = { "◎": "g2", "○": "g1", "△": "g0", "×": "gx" };
+
+      document.querySelectorAll("table.score").forEach((table) => {
+        const hl = table.dataset.highlight;
+        const cls = (id, base = "") => `${base}${id === hl ? " hl" : ""}`.trim();
+        const head = APPS.map(([id, name]) =>
+          `<th class="${cls(id)}"><small>${id}</small>${name}</th>`).join("");
+        const body = ROWS.map(([q, label, cells]) => {
+          const t = cells.split(" ");
+          const tds = APPS.map(([id], i) => {
+            const mark = t[i * 2], value = t[i * 2 + 1];
+            return `<td class="${cls(id, GRADE[mark])}"><b>${mark}</b>${value}</td>`;
+          }).join("");
+          return `<tr><th><small>${q}</small>${label}</th>${tds}</tr>`;
+        }).join("");
+        table.innerHTML = `<thead><tr><th>軸</th>${head}</tr></thead><tbody>${body}</tbody>`;
+      });
+
+      // JSON の簡易ハイライト
+      document.querySelectorAll(".code.json").forEach((pre) => {
+        pre.innerHTML = pre.textContent.replace(/"(?:[^"\\]|\\.)*"(\s*:)?/g, (m, colon) =>
+          colon ? `<span class="k">${m.slice(0, -colon.length)}</span>${colon}` : `<span class="s">${m}</span>`);
+      });
+
+      // フローチャート（draft2.md の mermaid と同じ構成）
+      const W = 160, H = 76, STEP = 190, X0 = 10;
+      const ROW = [60, 175, 290, 405];
+      const nodes = {
+        REQ:   [0, 2, "data", "要件定義", "（自然言語）"],
+        SKILL: [1, 2, "proc", "SKILL", "評価計画づくり", true],
+        PLAN:  [2, 2, "data", "評価計画", "（JSON）"],
+        COMP:  [3, 2, "proc", "コンパイル", "", true],
+        OP:    [4, 1, "data", "操作AI向け", "プロンプト・シナリオ"],
+        Q:     [4, 3, "data", "Jev向け", "評価軸の質問"],
+        APP:   [5, 0, "data", "発表資料", "7案"],
+        REC:   [5, 1, "proc", "recorder", "AIが操作して記録", true],
+        JEV:   [6, 2, "proc", "Jev", "軸ごとに判定", true],
+        SUM:   [7, 2, "out",  "サマリー", "アプリ × 軸"],
+      };
+      const L = (k) => X0 + nodes[k][0] * STEP;
+      const Y = (k) => ROW[nodes[k][1]];
+      const CX = (k) => L(k) + W / 2;
+      const edge = (d) => `<path class="e" marker-end="url(#fc-ah)" d="${d}"/>`;
+      const right = (a, b) => edge(`M${L(a) + W} ${Y(a)} H${L(b) - 2}`);
+      const elbow = (a, b) => {
+        const mx = L(a) + W + (STEP - W) / 2;
+        return edge(`M${L(a) + W} ${Y(a)} H${mx} V${Y(b)} H${L(b) - 2}`);
+      };
+
+      let svg = "";
+      svg += right("REQ", "SKILL") + right("SKILL", "PLAN") + right("PLAN", "COMP");
+      svg += elbow("COMP", "OP") + elbow("COMP", "Q");
+      svg += right("OP", "REC");
+      svg += edge(`M${CX("APP")} ${Y("APP") + H / 2} V${Y("REC") - H / 2 - 2}`);
+      svg += edge(`M${L("REC") + W} ${Y("REC")} H${CX("JEV")} V${Y("JEV") - H / 2 - 2}`);
+      svg += `<text class="elabel" x="${L("REC") + W + 10}" y="${Y("REC") - 10}">記録</text>`;
+      svg += edge(`M${L("Q") + W} ${Y("Q")} H${CX("JEV")} V${Y("JEV") + H / 2 + 2}`);
+      svg += right("JEV", "SUM");
+
+      for (const [key, [, , cls, line1, line2, pill]] of Object.entries(nodes)) {
+        const x = L(key), y = Y(key) - H / 2;
+        const text = line2
+          ? `<text x="${x + W / 2}" y="${y + 33}">${line1}<tspan class="sub" x="${x + W / 2}" dy="24">${line2}</tspan></text>`
+          : `<text x="${x + W / 2}" y="${y + 45}">${line1}</text>`;
+        svg += `<g class="n ${cls}"><rect x="${x}" y="${y}" width="${W}" height="${H}" rx="${pill ? H / 2 : 8}"/>${text}</g>`;
+      }
+      document.querySelector("#fc").innerHTML = svg;
+    })();
+
+    /* ───── ページ送り ───── */
     const presentation = document.querySelector("#presentation");
     const slides = presentation.querySelectorAll(".slide");
     const position = document.querySelector("#position");
+    const progress = document.querySelector("#progress");
+    const modelList = document.querySelector("#model-list");
     let currentSlide = 0;
 
-    function updatePosition() {
+    function render() {
+      const slide = slides[currentSlide];
       position.value = `${currentSlide + 1} / ${slides.length}`;
+      progress.style.width = `${((currentSlide + 1) / slides.length) * 100}%`;
+
+      const models = slide.dataset.models;
+      modelList.classList.toggle("show", models !== undefined);
+      const active = new Set((models ?? "").split(","));
+      modelList.querySelectorAll("li span").forEach((span) =>
+        span.classList.toggle("on", active.has(span.textContent)));
+
+      history.replaceState(null, "", `#${currentSlide + 1}`);
+    }
+
+    function showSlide(index) {
+      if (index < 0 || index >= slides.length || index === currentSlide) return;
+      slides[currentSlide].hidden = true;
+      slides[index].hidden = false;
+      currentSlide = index;
+      render();
     }
 
     function moveSlide(direction) {
-      const nextSlide = currentSlide + direction;
-      if (nextSlide < 0 || nextSlide >= slides.length) return;
-
-      slides[currentSlide].hidden = true;
-      slides[nextSlide].hidden = false;
-      currentSlide = nextSlide;
-      updatePosition();
-      window.scrollTo(0, 0);
+      showSlide(currentSlide + direction);
     }
 
     document.addEventListener("keydown", (event) => {
@@ -515,7 +1517,15 @@
     });
 
     presentation.addEventListener("click", () => moveSlide(1));
-    updatePosition();
+
+    // URL の #番号 から再開（リハーサル用）
+    const initial = Number(location.hash.slice(1)) - 1;
+    if (initial > 0 && initial < slides.length) {
+      slides[0].hidden = true;
+      slides[initial].hidden = false;
+      currentSlide = initial;
+    }
+    render();
   </script>
 </body>
 </html>
